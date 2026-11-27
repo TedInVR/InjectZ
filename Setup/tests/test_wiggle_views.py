@@ -25,9 +25,13 @@ class Torch:
     float32 = 'float32'
     @staticmethod
     def tensor(value, dtype=None): return value
+    @staticmethod
+    def quantile(value, percentile): return np.quantile(value, percentile)
 
 class Arguments:
     wiggle_pivot_request = None
+    wiggle_motion = 'side'
+    wiggle_zoom_strength = .05
     wiggle_frames = 60
     wiggle_fps = 24
     wiggle_border = 0
@@ -80,6 +84,24 @@ with tempfile.TemporaryDirectory() as tmp:
     with Image.open(pivot_views[0]) as first, Image.open(pivot_views[-1]) as last:
         assert first.size == last.size == (37, 30)
     assert env['left_img'].size == env['right_img'].size == (40, 30)
+    class PositiveDepths:
+        def float(self): return np.array([2., 2., 2.])
+    cameras = []
+    def record_camera(rotation, center):
+        cameras.append(center)
+        return center
+    args = Arguments(); args.wiggle_frames = 4; args.wiggle_motion = 'zoom'
+    args.wiggle_zoom_strength = .1
+    env.update(a=args, PHOTO=Path('zoom.jpg'), positive_z=PositiveDepths(), world_to_camera=record_camera)
+    exec(compiled, env)
+    assert len(cameras) == 6
+    assert cameras[0] == [0., 0., 0.]
+    assert np.isclose(cameras[-1][2], .2)
+    assert all(c[0] == c[1] == 0 for c in cameras)
+    zoom_views = sorted((folder/'zoom_InjectZ_SHARP_Views_Baseline0.060').glob('*.png'))
+    assert len(zoom_views) == 6
+    with Image.open(zoom_views[0]) as first, Image.open(zoom_views[-1]) as last:
+        assert first.size == last.size == (40, 30)
     assert not list(folder.glob('*.mp4'))
     if shutil.which('ffmpeg'):
         args = Arguments(); args.wiggle_frames = 4; args.no_wiggle_video = False

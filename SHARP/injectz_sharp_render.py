@@ -123,6 +123,8 @@ p.add_argument("--edge-soften-radius", type=float, default=2.0)
 p.add_argument("--edge-soften-strength", type=float, default=0.35)
 p.add_argument("--wiggle-frames", type=int, default=0, help="Number of intermediate views between the two eyes")
 p.add_argument("--wiggle-fps", type=int, default=24)
+p.add_argument("--wiggle-motion", choices=("side", "zoom"), default="side")
+p.add_argument("--wiggle-zoom-strength", type=float, default=0.05)
 p.add_argument("--wiggle-border", type=float, default=0)
 p.add_argument("--wiggle-corners", type=float, default=0)
 p.add_argument("--wiggle-card-color")
@@ -135,6 +137,8 @@ if not 0.5 <= a.edge_soften_radius <= 6 or not 0 <= a.edge_soften_strength <= 1:
     p.error("Edge radius must be 0.5–6 pixels and strength must be 0–1.")
 if not 0 <= a.wiggle_frames <= 60 or not 1 <= a.wiggle_fps <= 60:
     p.error("Intermediate frames must be 0–60 and playback speed 1–60 fps.")
+if not math.isfinite(a.wiggle_zoom_strength) or not 0 < a.wiggle_zoom_strength <= .2:
+    p.error("Zoom strength must be greater than zero and no more than 0.2.")
 
 PHOTO = a.photo.expanduser().resolve()
 PLY = a.ply.expanduser().resolve()
@@ -303,7 +307,7 @@ if a.wiggle_frames:
     video_path = OUTDIR / f"{PHOTO.stem}_InjectZ_SHARP_Wiggle_Baseline{BASELINE:.3f}.mp4"
     pivot_width = None
     pivot_offsets = None
-    if a.wiggle_pivot_request:
+    if a.wiggle_motion == 'side' and a.wiggle_pivot_request:
         request = a.wiggle_pivot_request
         response = request.with_suffix('.response')
         request.write_text(json.dumps({'photo': str(PHOTO)}))
@@ -329,8 +333,28 @@ if a.wiggle_frames:
     with tempfile.TemporaryDirectory(prefix='injectz-wiggle-', dir=OUTDIR) as tmp:
         folder = Path(tmp)
         total = a.wiggle_frames + 2
+        if a.wiggle_motion == 'zoom':
+            # A conservative movement, scaled to the reconstruction's near
+            # geometry.  z=0 is the input camera; positive z moves forward.
+            near_depth = float(torch.quantile(positive_z.float(), .05))
+            zoom_distance = near_depth * a.wiggle_zoom_strength
+            print(f'Forward zoom travel: {zoom_distance:.4f}', flush=True)
         for i in range(total):
-            if pivot_offsets is not None:
+            if a.wiggle_motion == 'zoom':
+                t = i / (total - 1)
+                center = torch.tensor([0., 0., t * zoom_distance], dtype=torch.float32)
+                view = world_to_camera(R, center)
+                rgb = next(render_frames_with_scene_distance(sp, [view], K, original_w, H,
+                    background=(1.,1.,1.), backend='metal'))
+                temp_path = folder / 'render.png'
+                write_png(rgb, temp_path, original_w, H)
+                with Image.open(temp_path) as im:
+                    frame = im.convert('RGB')
+                if a.soften_depth_edges and a.edge_soften_strength > 0:
+                    mask = projected_mask(sp, view, K, original_w, H, BASELINE, injectz_far_clip, a.edge_soften_radius)
+                    softened = soften(frame, mask, a.edge_soften_radius, a.edge_soften_strength)
+                    frame.close(); frame = softened
+            elif pivot_offsets is not None:
                 t = i / (total - 1)
                 center = torch.tensor([(t - .5) * BASELINE, 0., 0.], dtype=torch.float32)
                 view = world_to_camera(R, center)
@@ -380,7 +404,7 @@ if a.wiggle_frames:
             views_path.mkdir(exist_ok=False)
             for i in range(total):
                 shutil.copyfile(folder / f'view_{i:04d}.png', views_path / f'view_{i+1:04d}.png')
-            print(f'Saved {total} left-to-right views: {views_path}', flush=True)
+            print(f'Saved {total} one-way views: {views_path}', flush=True)
         if not a.no_wiggle_video:
             order = list(range(total)) + list(range(total - 2, 0, -1))
             for i, source_index in enumerate(order):

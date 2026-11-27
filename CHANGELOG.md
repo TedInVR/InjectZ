@@ -1,3 +1,8 @@
+# 0.3.19 — Zoom wigglegrams
+
+- Add forward-and-back camera motion with adjustable strength for SHARP wigglegrams and view sequences.
+- Move program-wide preset controls to the bottom of Additional Export Options.
+
 # 0.3.18 — Simpler photo drop
 
 - Load a single dropped image directly as a 2D photo, without an arrangement dialog.

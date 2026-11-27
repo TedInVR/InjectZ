@@ -93,6 +93,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var wiggleViews: NSButton!
     var wiggleFrames: NSPopUpButton!
     var wiggleFPS: NSPopUpButton!
+    var wiggleMotion: NSPopUpButton!
+    var wiggleZoomStrength: NSPopUpButton!
     var wiggleCard: NSButton!
     var wiggleCardColor: NSColorWell!
     var wiggleCardTitle: NSTextField!
@@ -581,8 +583,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for view in additionalSection.subviews {
             view.setFrameOrigin(NSPoint(x: view.frame.origin.x, y: view.frame.origin.y + 85))
         }
+        // Presets cover the entire application, so put them below the card controls.
+        inSection(presetLabel, 20, 5, 55)
+        inSection(presetPopup, 75, 1, 190, 30)
+        inSection(savePresetButton, 270, 1, 165, 30)
+        inSection(deletePresetButton, 440, 1, 100, 30)
+        let motionLabel = NSTextField(labelWithString: "Motion")
+        inSection(motionLabel, 20, 123, 55)
+        wiggleMotion = NSPopUpButton(frame: .zero)
+        wiggleMotion.addItems(withTitles: ["Side to Side", "Zoom In / Out"])
+        wiggleMotion.toolTip = "Choose sideways movement or a forward-and-back virtual camera move."
+        inSection(wiggleMotion, 75, 119, 190, 30)
+        let zoomLabel = NSTextField(labelWithString: "Zoom strength")
+        inSection(zoomLabel, 275, 123, 110)
+        wiggleZoomStrength = NSPopUpButton(frame: .zero)
+        wiggleZoomStrength.addItems(withTitles: ["Gentle", "Medium", "Strong"])
+        wiggleZoomStrength.toolTip = "Controls forward travel for Zoom In / Out."
+        inSection(wiggleZoomStrength, 390, 119, 155, 30)
         wiggleViews = NSButton(checkboxWithTitle: "Export all views as PNGs", target: nil, action: nil)
-        wiggleViews.toolTip = "Save one numbered left-to-right sequence including both end views; no interlacing is performed."
+        wiggleViews.toolTip = "Save one numbered one-way sequence including both end views; no interlacing is performed."
         inSection(wiggleViews, 20, 82, 280)
         wiggleCard = NSButton(checkboxWithTitle: "Stereo-card frame", target: nil, action: nil)
         wiggleCard.toolTip = "Frame all finished stereo exports and wigglegram views after rendering."
@@ -682,6 +701,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "wiggleFrames": wiggleFrames.indexOfSelectedItem,
             "wiggleFramesValue": wiggleFrames.titleOfSelectedItem ?? "8",
             "wiggleFPS": wiggleFPS.indexOfSelectedItem,
+            "wiggleMotion": wiggleMotion.indexOfSelectedItem,
+            "wiggleZoomStrength": wiggleZoomStrength.indexOfSelectedItem,
             "wiggleCard": wiggleCard.state == .on,
             "wiggleCardColor": cardColorHex(),
             "wiggleCardTitle": wiggleCardTitle.stringValue,
@@ -728,6 +749,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             wiggleFrames.selectItem(withTitle: ["4", "8", "16", "32"][index])
         }
         if let value = p["wiggleFPS"] as? Int, (0..<wiggleFPS.numberOfItems).contains(value) { wiggleFPS.selectItem(at: value) }
+        let motion = p["wiggleMotion"] as? Int ?? 0
+        wiggleMotion.selectItem(at: (0..<wiggleMotion.numberOfItems).contains(motion) ? motion : 0)
+        let zoom = p["wiggleZoomStrength"] as? Int ?? 0
+        wiggleZoomStrength.selectItem(at: (0..<wiggleZoomStrength.numberOfItems).contains(zoom) ? zoom : 0)
         wiggleCard.state = (p["wiggleCard"] as? Bool ?? false) ? .on : .off
         wiggleCardTitle.stringValue = p["wiggleCardTitle"] as? String ?? ""
         if let hex = p["wiggleCardColor"] as? String, hex.hasPrefix("#"), hex.count == 7,
@@ -1380,12 +1405,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 args += ["--wiggle-frames", wiggleFrames.titleOfSelectedItem ?? "8",
                          "--wiggle-fps", ["12", "24", "30", "60"][max(0, wiggleFPS.indexOfSelectedItem)],
                          "--wiggle-border", finish[1], "--wiggle-corners", finish[3]]
+                let zoomMode = wiggleMotion.indexOfSelectedItem == 1
+                args += ["--wiggle-motion", zoomMode ? "zoom" : "side",
+                         "--wiggle-zoom-strength", ["0.05", "0.10", "0.20"][max(0, wiggleZoomStrength.indexOfSelectedItem)]]
                 if wiggleCard.state == .on {
                     args += ["--wiggle-card-color", cardColorHex(), "--wiggle-card-title", wiggleCardTitle.stringValue]
                 }
                 if wantsViews { args.append("--export-wiggle-views") }
                 if !wantsAnimation { args.append("--no-wiggle-video") }
-                args += ["--wiggle-pivot-request", outputDir.appendingPathComponent("wiggle-pivot.request").path]
+                if !zoomMode { args += ["--wiggle-pivot-request", outputDir.appendingPathComponent("wiggle-pivot.request").path] }
             }
             if softenSharpEdges?.state == .on {
                 args += ["--soften-depth-edges", "--edge-soften-radius", String(edgeRadius?.doubleValue ?? 2),
@@ -1427,7 +1455,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         var pivotTimer: Timer?
-        if wantsWiggle && !isIW3 {
+        if wantsWiggle && !isIW3 && wiggleMotion.indexOfSelectedItem == 0 {
             let request = outputDir.appendingPathComponent("wiggle-pivot.request")
             let response = outputDir.appendingPathComponent("wiggle-pivot.response")
             pivotTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { timer in
