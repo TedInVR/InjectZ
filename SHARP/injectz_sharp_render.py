@@ -123,7 +123,7 @@ p.add_argument("--edge-soften-radius", type=float, default=2.0)
 p.add_argument("--edge-soften-strength", type=float, default=0.35)
 p.add_argument("--wiggle-frames", type=int, default=0, help="Number of intermediate views between the two eyes")
 p.add_argument("--wiggle-fps", type=int, default=24)
-p.add_argument("--wiggle-motion", choices=("side", "zoom"), default="side")
+p.add_argument("--wiggle-motion", choices=("side", "zoom", "circle"), default="side")
 p.add_argument("--wiggle-zoom-strength", type=float, default=0.05)
 p.add_argument("--wiggle-border", type=float, default=0)
 p.add_argument("--wiggle-corners", type=float, default=0)
@@ -131,14 +131,19 @@ p.add_argument("--wiggle-card-color")
 p.add_argument("--wiggle-card-title", default="")
 p.add_argument("--export-wiggle-views", action="store_true")
 p.add_argument("--no-wiggle-video", action="store_true")
+p.add_argument("--wiggle-stereo", action="store_true")
+p.add_argument("--wiggle-stereo-separation", type=float, default=0.04)
 p.add_argument("--wiggle-pivot-request", type=Path)
 a = p.parse_args()
 if not 0.5 <= a.edge_soften_radius <= 6 or not 0 <= a.edge_soften_strength <= 1:
     p.error("Edge radius must be 0.5–6 pixels and strength must be 0–1.")
 if not 0 <= a.wiggle_frames <= 60 or not 1 <= a.wiggle_fps <= 60:
     p.error("Intermediate frames must be 0–60 and playback speed 1–60 fps.")
-if not math.isfinite(a.wiggle_zoom_strength) or not 0 < a.wiggle_zoom_strength <= .2:
-    p.error("Zoom strength must be greater than zero and no more than 0.2.")
+if not math.isfinite(a.wiggle_zoom_strength) or not 0 < a.wiggle_zoom_strength <= .6:
+    p.error("Zoom strength must be greater than zero and no more than 0.6.")
+
+if not math.isfinite(a.wiggle_stereo_separation) or not 0 < a.wiggle_stereo_separation <= 0.2:
+    p.error("Stereo animation separation must be greater than zero and no more than 0.2.")
 
 PHOTO = a.photo.expanduser().resolve()
 PLY = a.ply.expanduser().resolve()
@@ -292,11 +297,12 @@ if not a.allow_window_violations:
               f"remaining eye width {W}px", flush=True)
 
 if a.wiggle_frames:
-    # One reconstruction, evenly spaced virtual cameras, and a return journey
-    # without repeated endpoints. Output is a normal 2D MP4 parallax animation.
+    # Render camera positions from one reconstruction. Stereo uses synchronized,
+    # parallel cameras at each position, rather than pairing unrelated frames.
     sys.path.insert(0, str(Path.home() / 'InjectZ/Development/Reframe'))
     from SharedStereoFormats import finish_eye, finish_stereo_card
-    if not a.no_wiggle_video:
+    from wiggle_motion import camera_center, stereo_centers
+    if not a.no_wiggle_video or a.wiggle_stereo:
         try:
             import imageio_ffmpeg
             ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
@@ -304,10 +310,10 @@ if a.wiggle_frames:
             ffmpeg = shutil.which('ffmpeg')
         if not ffmpeg:
             raise RuntimeError('MP4 export needs FFmpeg; install it or repair the InjectZ runtime.')
-    video_path = OUTDIR / f"{PHOTO.stem}_InjectZ_SHARP_Wiggle_Baseline{BASELINE:.3f}.mp4"
-    pivot_width = None
-    pivot_offsets = None
-    if a.wiggle_motion == 'side' and a.wiggle_pivot_request:
+    video_path = OUTDIR / f'{PHOTO.stem}_InjectZ_SHARP_Wiggle_Baseline{BASELINE:.3f}.mp4'
+    stereo_path = OUTDIR / f'{PHOTO.stem}_InjectZ_SHARP_StereoWiggle_Baseline{BASELINE:.3f}.mp4'
+    pivot = None
+    if a.wiggle_motion in ('side', 'circle') and a.wiggle_pivot_request:
         request = a.wiggle_pivot_request
         response = request.with_suffix('.response')
         request.write_text(json.dumps({'photo': str(PHOTO)}))
@@ -321,101 +327,86 @@ if a.wiggle_frames:
         if choice.get('mode') == 'cancel':
             raise SystemExit('Wigglegram cancelled by user.')
         if choice.get('mode') == 'point':
-            from wiggle_pivot import estimate_pivot_depth, pivot_crop_positions
-            z_pivot = estimate_pivot_depth(sp.means.detach().cpu().numpy(),
+            from wiggle_pivot import estimate_pivot_depth
+            x, y = float(choice['x']), float(choice['y'])
+            depth = estimate_pivot_depth(sp.means.detach().cpu().numpy(),
                 sp.opacities.detach().cpu().numpy(), K.detach().cpu().numpy(),
-                original_w, H, float(choice['x']), float(choice['y']))
-            pivot_width, pivot_offsets = pivot_crop_positions(float(K[0,0]), BASELINE,
-                z_pivot, original_w, a.wiggle_frames + 2)
-            print(f'Wiggle pivot depth: {z_pivot:.4f}; common width: {pivot_width}px', flush=True)
+                original_w, H, x, y)
+            pivot = (x * (original_w - 1), y * (H - 1), depth)
+            print(f'Wiggle pivot depth: {depth:.4f}; preserving frame dimensions', flush=True)
         elif choice.get('mode') != 'automatic':
             raise RuntimeError('Invalid pivot selection.')
     with tempfile.TemporaryDirectory(prefix='injectz-wiggle-', dir=OUTDIR) as tmp:
         folder = Path(tmp)
         total = a.wiggle_frames + 2
-        if a.wiggle_motion == 'zoom':
-            # A conservative movement, scaled to the reconstruction's near
-            # geometry.  z=0 is the input camera; positive z moves forward.
-            near_depth = float(torch.quantile(positive_z.float(), .05))
-            zoom_distance = near_depth * a.wiggle_zoom_strength
-            print(f'Forward zoom travel: {zoom_distance:.4f}', flush=True)
-        for i in range(total):
-            if a.wiggle_motion == 'zoom':
-                t = i / (total - 1)
-                center = torch.tensor([0., 0., t * zoom_distance], dtype=torch.float32)
-                view = world_to_camera(R, center)
-                rgb = next(render_frames_with_scene_distance(sp, [view], K, original_w, H,
-                    background=(1.,1.,1.), backend='metal'))
-                temp_path = folder / 'render.png'
-                write_png(rgb, temp_path, original_w, H)
-                with Image.open(temp_path) as im:
-                    frame = im.convert('RGB')
-                if a.soften_depth_edges and a.edge_soften_strength > 0:
-                    mask = projected_mask(sp, view, K, original_w, H, BASELINE, injectz_far_clip, a.edge_soften_radius)
-                    softened = soften(frame, mask, a.edge_soften_radius, a.edge_soften_strength)
-                    frame.close(); frame = softened
-            elif pivot_offsets is not None:
-                t = i / (total - 1)
-                center = torch.tensor([(t - .5) * BASELINE, 0., 0.], dtype=torch.float32)
-                view = world_to_camera(R, center)
-                rgb = next(render_frames_with_scene_distance(sp, [view], K, original_w, H,
-                    background=(1.,1.,1.), backend='metal'))
-                temp_path = folder / 'render.png'
-                write_png(rgb, temp_path, original_w, H)
-                with Image.open(temp_path) as im:
-                    frame = im.convert('RGB')
-                if a.soften_depth_edges and a.edge_soften_strength > 0:
-                    mask = projected_mask(sp, view, K, original_w, H, BASELINE, injectz_far_clip, a.edge_soften_radius)
-                    softened = soften(frame, mask, a.edge_soften_radius, a.edge_soften_strength)
-                    frame.close(); frame = softened
-                x = pivot_offsets[i]
-                cropped = frame.crop((x, 0, x + pivot_width, H))
-                frame.close(); frame = cropped
-            elif i == 0:
-                frame = left_img.copy()
-            elif i == total - 1:
-                frame = right_img.copy()
-            else:
-                t = i / (total - 1)
-                center = torch.tensor([(t - .5) * BASELINE, 0., 0.], dtype=torch.float32)
-                view = world_to_camera(R, center)
-                rgb = next(render_frames_with_scene_distance(sp, [view], K, original_w, H,
-                                                              background=(1.,1.,1.), backend='metal'))
-                temp_path = folder / 'render.png'
-                write_png(rgb, temp_path, original_w, H)
-                with Image.open(temp_path) as im:
-                    frame = im.convert('RGB')
-                if a.soften_depth_edges and a.edge_soften_strength > 0:
-                    mask = projected_mask(sp, view, K, original_w, H, BASELINE, injectz_far_clip, a.edge_soften_radius)
-                    softened = soften(frame, mask, a.edge_soften_radius, a.edge_soften_strength)
-                    frame.close(); frame = softened
-                if crop_shift:
-                    x = round(2 * crop_shift * (1 - t))
-                    cropped = frame.crop((x, 0, x + W, H))
-                    frame.close(); frame = cropped
+        near_depth = float(torch.quantile(positive_z.float(), .05)) if a.wiggle_motion != 'side' else 0.0
+        zoom_distance = near_depth * a.wiggle_zoom_strength
+        # The same image-plane correction is applied to both eyes, so stereo
+        # disparity is preserved while the chosen point remains stationary.
+        def render_view(center, eye_offset, index, kind):
+            center_eye = (center[0] + eye_offset, center[1], center[2])
+            view = world_to_camera(R, torch.tensor(center_eye, dtype=torch.float32))
+            matrix = K.clone()
+            if pivot is not None:
+                px, py, depth = pivot
+                if center[2] >= depth * .95:
+                    raise RuntimeError('Camera moved too close to the pivot. Reduce zoom strength or select a farther pivot.')
+                fx, fy = float(K[0,0]), float(K[1,1])
+                x3 = (px - float(K[0,2])) * depth / fx
+                y3 = (py - float(K[1,2])) * depth / fy
+                matrix[0,2] += fx * (x3 / depth - (x3 - center[0]) / (depth - center[2]))
+                matrix[1,2] += fy * (y3 / depth - (y3 - center[1]) / (depth - center[2]))
+            rgb = next(render_frames_with_scene_distance(sp, [view], matrix, original_w, H,
+                background=(1.,1.,1.), backend='metal'))
+            temp = folder / f'render_{kind}.png'
+            write_png(rgb, temp, original_w, H)
+            with Image.open(temp) as im:
+                frame = im.convert('RGB')
+            if a.soften_depth_edges and a.edge_soften_strength > 0:
+                mask = projected_mask(sp, view, matrix, original_w, H, BASELINE, injectz_far_clip, a.edge_soften_radius)
+                softened = soften(frame, mask, a.edge_soften_radius, a.edge_soften_strength)
+                frame.close(); frame = softened
             finished = (finish_stereo_card(frame, a.wiggle_card_color, a.wiggle_card_title)
                         if a.wiggle_card_color else finish_eye(frame, a.wiggle_border, a.wiggle_corners))
-            finished.save(folder / f'view_{i:04d}.png')
-            if finished is not frame: finished.close()
-            frame.close()
+            if finished is not frame: frame.close()
+            return finished
+        for i in range(total):
+            # Closed loop has no repeated final frame; side and zoom use a
+            # one-way sequence and reverse it when producing the video.
+            phase = i / total if a.wiggle_motion == 'circle' else i / (total - 1)
+            center = camera_center(a.wiggle_motion, phase, BASELINE, zoom_distance)
+            if not a.no_wiggle_video or a.export_wiggle_views:
+                frame = render_view(center, 0., i, 'mono')
+                frame.save(folder / f'view_{i:04d}.png'); frame.close()
+            if a.wiggle_stereo:
+                eyes = []
+                for name, position in zip(('left', 'right'), stereo_centers(center, a.wiggle_stereo_separation)):
+                    eyes.append(render_view(center, position[0] - center[0], i, name))
+                stereo = Image.new('RGB', (eyes[0].width * 2, eyes[0].height))
+                stereo.paste(eyes[0], (0, 0)); stereo.paste(eyes[1], (eyes[0].width, 0))
+                stereo.save(folder / f'stereo_{i:04d}.png')
+                stereo.close()
+                for eye_image in eyes: eye_image.close()
             print(f'Wiggle view {i + 1}/{total}', flush=True)
         if a.export_wiggle_views:
             views_path = OUTDIR / f'{PHOTO.stem}_InjectZ_SHARP_Views_Baseline{BASELINE:.3f}'
             views_path.mkdir(exist_ok=False)
             for i in range(total):
                 shutil.copyfile(folder / f'view_{i:04d}.png', views_path / f'view_{i+1:04d}.png')
-            print(f'Saved {total} one-way views: {views_path}', flush=True)
-        if not a.no_wiggle_video:
-            order = list(range(total)) + list(range(total - 2, 0, -1))
+            print(f'Saved {total} views: {views_path}', flush=True)
+        order = list(range(total)) if a.wiggle_motion == 'circle' else list(range(total)) + list(range(total - 2, 0, -1))
+        def encode(prefix, output):
             for i, source_index in enumerate(order):
-                os.link(folder / f'view_{source_index:04d}.png', folder / f'frame_{i:04d}.png')
+                os.link(folder / f'{prefix}_{source_index:04d}.png', folder / f'{prefix}_frame_{i:04d}.png')
             command = [str(ffmpeg), '-y', '-loglevel', 'error', '-stream_loop', '4',
-                       '-framerate', str(a.wiggle_fps), '-i', str(folder / 'frame_%04d.png'),
-                       '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-c:v', 'libx264',
-                       '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(video_path)]
+                '-framerate', str(a.wiggle_fps), '-i', str(folder / f'{prefix}_frame_%04d.png'),
+                '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-c:v', 'libx264',
+                '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(output)]
             subprocess.run(command, check=True)
-    if not a.no_wiggle_video:
-        print(f'Wiggle animation: {video_path}', flush=True)
+        if not a.no_wiggle_video: encode('view', video_path)
+        if a.wiggle_stereo: encode('stereo', stereo_path)
+    if not a.no_wiggle_video: print(f'Wiggle animation: {video_path}', flush=True)
+    if a.wiggle_stereo: print(f'Stereo wiggle animation: {stereo_path}', flush=True)
 
 label = "Parallel" if a.format == "parallel" else "Crossview"
 sbs_path = OUTDIR / f"{PHOTO.stem}_{label}_InjectZ_SHARP_Baseline{token}.png"

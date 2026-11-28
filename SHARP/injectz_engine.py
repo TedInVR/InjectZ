@@ -35,7 +35,7 @@ def main():
     p.add_argument("--edge-soften-strength",type=float,default=0.35)
     p.add_argument("--wiggle-frames",type=int,default=0)
     p.add_argument("--wiggle-fps",type=int,default=24)
-    p.add_argument("--wiggle-motion",choices=["side","zoom"],default="side")
+    p.add_argument("--wiggle-motion",choices=["side","zoom","circle"],default="side")
     p.add_argument("--wiggle-zoom-strength",type=float,default=0.05)
     p.add_argument("--wiggle-border",type=float,default=0)
     p.add_argument("--wiggle-corners",type=float,default=0)
@@ -43,6 +43,8 @@ def main():
     p.add_argument("--wiggle-card-title",default="")
     p.add_argument("--export-wiggle-views",action="store_true")
     p.add_argument("--no-wiggle-video",action="store_true")
+    p.add_argument("--wiggle-stereo",action="store_true")
+    p.add_argument("--wiggle-stereo-separation",type=float,default=0.04)
     p.add_argument("--wiggle-pivot-request",type=Path)
     a=p.parse_args()
 
@@ -101,6 +103,7 @@ def main():
             cmd += ["--wiggle-card-color", a.wiggle_card_color, "--wiggle-card-title", a.wiggle_card_title]
         if a.export_wiggle_views: cmd.append("--export-wiggle-views")
         if a.no_wiggle_video: cmd.append("--no-wiggle-video")
+        if a.wiggle_stereo: cmd += ["--wiggle-stereo", "--wiggle-stereo-separation", str(a.wiggle_stereo_separation)]
         if a.wiggle_pivot_request: cmd += ["--wiggle-pivot-request", str(a.wiggle_pivot_request)]
     if a.allow_window_violations: cmd.append("--allow-window-violations")
     if a.soften_depth_edges:

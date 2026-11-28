@@ -1,3 +1,8 @@
+# 0.3.20 — Stereo and circular wigglegrams
+
+- Add a circular/oval path, parallel stereo video export with independent stereo strength, and stronger zoom settings.
+- Preserve animation frame dimensions when using a selected pivot; large moves can reveal incomplete edges.
+
 # 0.3.19 — Zoom wigglegrams
 
 - Add forward-and-back camera motion with adjustable strength for SHARP wigglegrams and view sequences.

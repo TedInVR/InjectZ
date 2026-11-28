@@ -91,6 +91,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var presetPopup: NSPopUpButton!
     var wiggleOption: NSButton!
     var wiggleViews: NSButton!
+    var wiggleStereo: NSButton!
+    var wiggleStereoDepth: NSPopUpButton!
     var wiggleFrames: NSPopUpButton!
     var wiggleFPS: NSPopUpButton!
     var wiggleMotion: NSPopUpButton!
@@ -591,18 +593,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let motionLabel = NSTextField(labelWithString: "Motion")
         inSection(motionLabel, 20, 123, 55)
         wiggleMotion = NSPopUpButton(frame: .zero)
-        wiggleMotion.addItems(withTitles: ["Side to Side", "Zoom In / Out"])
+        wiggleMotion.addItems(withTitles: ["Side to Side", "Zoom In / Out", "Circular / Oval"])
         wiggleMotion.toolTip = "Choose sideways movement or a forward-and-back virtual camera move."
         inSection(wiggleMotion, 75, 119, 190, 30)
         let zoomLabel = NSTextField(labelWithString: "Zoom strength")
         inSection(zoomLabel, 275, 123, 110)
         wiggleZoomStrength = NSPopUpButton(frame: .zero)
-        wiggleZoomStrength.addItems(withTitles: ["Gentle", "Medium", "Strong"])
+        wiggleZoomStrength.addItems(withTitles: ["Gentle", "Medium", "Strong", "2× Strong", "3× Strong"])
         wiggleZoomStrength.toolTip = "Controls forward travel for Zoom In / Out."
         inSection(wiggleZoomStrength, 390, 119, 155, 30)
         wiggleViews = NSButton(checkboxWithTitle: "Export all views as PNGs", target: nil, action: nil)
         wiggleViews.toolTip = "Save one numbered one-way sequence including both end views; no interlacing is performed."
-        inSection(wiggleViews, 20, 82, 280)
+        inSection(wiggleViews, 20, 82, 260)
+        wiggleStereo = NSButton(checkboxWithTitle: "Stereo video", target: nil, action: nil)
+        wiggleStereo.toolTip = "Export a parallel side-by-side 3D video for a stereo viewer."
+        inSection(wiggleStereo, 285, 82, 115)
+        wiggleStereoDepth = NSPopUpButton(frame: .zero)
+        wiggleStereoDepth.addItems(withTitles: ["Low 3D", "Medium 3D", "Strong 3D"])
+        wiggleStereoDepth.selectItem(at: 1)
+        wiggleStereoDepth.toolTip = "Controls left/right eye separation independently of camera movement."
+        inSection(wiggleStereoDepth, 405, 78, 140, 30)
         wiggleCard = NSButton(checkboxWithTitle: "Stereo-card frame", target: nil, action: nil)
         wiggleCard.toolTip = "Frame all finished stereo exports and wigglegram views after rendering."
         inSection(wiggleCard, 20, 45, 180)
@@ -698,6 +708,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "edgeStrength": edgeStrength?.doubleValue ?? 0.35,
             "wiggle": wiggleOption.state == .on,
             "wiggleViews": wiggleViews.state == .on,
+            "wiggleStereo": wiggleStereo.state == .on,
+            "wiggleStereoDepth": wiggleStereoDepth.indexOfSelectedItem,
             "wiggleFrames": wiggleFrames.indexOfSelectedItem,
             "wiggleFramesValue": wiggleFrames.titleOfSelectedItem ?? "8",
             "wiggleFPS": wiggleFPS.indexOfSelectedItem,
@@ -743,6 +755,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         edgeStrength?.doubleValue = p["edgeStrength"] as? Double ?? 0.35
         wiggleOption.state = (p["wiggle"] as? Bool ?? false) ? .on : .off
         wiggleViews.state = (p["wiggleViews"] as? Bool ?? false) ? .on : .off
+        wiggleStereo.state = (p["wiggleStereo"] as? Bool ?? false) ? .on : .off
+        let stereoDepth = p["wiggleStereoDepth"] as? Int ?? 1
+        wiggleStereoDepth.selectItem(at: (0..<wiggleStereoDepth.numberOfItems).contains(stereoDepth) ? stereoDepth : 1)
         if let value = p["wiggleFramesValue"] as? String, wiggleFrames.itemTitles.contains(value) {
             wiggleFrames.selectItem(withTitle: value)
         } else if let index = p["wiggleFrames"] as? Int, (0..<4).contains(index) {
@@ -1281,7 +1296,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let formats = selectedFormats() + (stereoInputFormat == nil && enginePopup.indexOfSelectedItem == 0 && keepEyes.state == .on ? ["LeftEye", "RightEye"] : [])
         let wantsAnimation = wiggleOption.state == .on && !depthMapOnly
         let wantsViews = wiggleViews.state == .on && !depthMapOnly
-        let wantsWiggle = wantsAnimation || wantsViews
+        let wantsStereoAnimation = wiggleStereo.state == .on && !depthMapOnly
+        let wantsWiggle = wantsAnimation || wantsViews || wantsStereoAnimation
         var workingPhoto = originalPhoto
         var importedOutputs: [URL] = []
         if let inputFormat = stereoInputFormat {
@@ -1406,12 +1422,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                          "--wiggle-fps", ["12", "24", "30", "60"][max(0, wiggleFPS.indexOfSelectedItem)],
                          "--wiggle-border", finish[1], "--wiggle-corners", finish[3]]
                 let zoomMode = wiggleMotion.indexOfSelectedItem == 1
-                args += ["--wiggle-motion", zoomMode ? "zoom" : "side",
-                         "--wiggle-zoom-strength", ["0.05", "0.10", "0.20"][max(0, wiggleZoomStrength.indexOfSelectedItem)]]
+                let motion = ["side", "zoom", "circle"][max(0, wiggleMotion.indexOfSelectedItem)]
+                args += ["--wiggle-motion", motion,
+                         "--wiggle-zoom-strength", ["0.05", "0.10", "0.20", "0.40", "0.60"][max(0, wiggleZoomStrength.indexOfSelectedItem)]]
                 if wiggleCard.state == .on {
                     args += ["--wiggle-card-color", cardColorHex(), "--wiggle-card-title", wiggleCardTitle.stringValue]
                 }
                 if wantsViews { args.append("--export-wiggle-views") }
+                if wantsStereoAnimation { args += ["--wiggle-stereo", "--wiggle-stereo-separation", ["0.02", "0.04", "0.06"][max(0, wiggleStereoDepth.indexOfSelectedItem)]] }
                 if !wantsAnimation { args.append("--no-wiggle-video") }
                 if !zoomMode { args += ["--wiggle-pivot-request", outputDir.appendingPathComponent("wiggle-pivot.request").path] }
             }
@@ -1455,7 +1473,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         var pivotTimer: Timer?
-        if wantsWiggle && !isIW3 && wiggleMotion.indexOfSelectedItem == 0 {
+        if wantsWiggle && !isIW3 && wiggleMotion.indexOfSelectedItem != 1 {
             let request = outputDir.appendingPathComponent("wiggle-pivot.request")
             let response = outputDir.appendingPathComponent("wiggle-pivot.response")
             pivotTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { timer in
@@ -1466,7 +1484,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let image = NSImage(contentsOf: photo) {
                     let panel = NSAlert()
                     panel.messageText = "Choose the wigglegram pivot"
-                    panel.informativeText = "Click the person or object you want to stay steady. The animation may be cropped at the sides. This does not change your still stereo exports."
+                    panel.informativeText = "Click the person or object you want to stay steady. Strong movement can reveal incomplete image edges. This does not change your still stereo exports."
                     let view = WigglePivotImageView(image: image, frame: NSRect(x: 0, y: 0, width: 620, height: 450))
                     panel.accessoryView = view
                     panel.addButton(withTitle: "Use Selected Point")
@@ -1580,6 +1598,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                     do { try fm.copyItem(at: video, to: destination); if result == nil { result = destination } }
                                     catch { completionNote += " (wiggle could not be copied to the photo folder)" }
                                 } else { completionNote += " (wiggle output was not found)" }
+                            }
+                            if wantsStereoAnimation {
+                                let video = outputDir.appendingPathComponent("\(stem)_InjectZ_SHARP_StereoWiggle_Baseline\(baseline).mp4")
+                                if fm.fileExists(atPath: video.path) {
+                                    let destination = unusedDestination("\(originalPhoto.deletingPathExtension().lastPathComponent)_InjectZ_SHARP_StereoWiggle_Depth\(baseline)", "mp4")
+                                    do { try fm.copyItem(at: video, to: destination); if result == nil { result = destination } }
+                                    catch { completionNote += " (stereo video could not be copied to the photo folder)" }
+                                } else { completionNote += " (stereo video output was not found)" }
                             }
                             if wantsViews {
                                 let views = outputDir.appendingPathComponent("\(stem)_InjectZ_SHARP_Views_Baseline\(baseline)", isDirectory: true)

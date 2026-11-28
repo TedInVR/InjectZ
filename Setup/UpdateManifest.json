@@ -1,10 +1,10 @@
 {
-  "version": "0.3.19",
+  "version": "0.3.20",
   "format": 1,
   "files": {
     "App/InjectZ.swift": {
       "algorithm": "sha256",
-      "digest": "0f7c7bab34de77ea0b99a570b0d4a3c052f3982018f909a5732ab23c9341007c"
+      "digest": "3651f773c34a33040e898ac56bb564c6486f2cc6e9b17291dd8ed78cade3fd54"
     },
     "Assets/AudioAlerts/Inject Z Conversion Complete - usesuno.com.m4a": {
       "algorithm": "git-blob-sha1",
@@ -196,7 +196,7 @@
     },
     "Assets/InjectZ_User_Guide.html": {
       "algorithm": "sha256",
-      "digest": "fc4908ed445da734cf85ac6c5751ac2baf0d500417ea9711656ef2fa63afc5b7"
+      "digest": "3abdb6be9974aeff65b50601e4a49025679f1f09f766e05860e026a46b714622"
     },
     "IW3/IW3SettingHelp.json": {
       "algorithm": "git-blob-sha1",
@@ -276,11 +276,11 @@
     },
     "SHARP/injectz_engine.py": {
       "algorithm": "sha256",
-      "digest": "d77e0fcfae1cdf68b5e901480e27c6ec48d7c0311c5b1467f80d4a4da8e32aeb"
+      "digest": "3da6d6dd2ee0f89b418b33535908b6bfd67179625b5fbfbf21d1c3dce6273e98"
     },
     "SHARP/injectz_sharp_render.py": {
       "algorithm": "sha256",
-      "digest": "70df52312adb86f405180daeb5e3b6bae83e65395959ada117ac8a7fe2c628c0"
+      "digest": "e0f9de46a9cee1de5cb216c99837caea03782b1d9ad7c893ebf805493efcbe03"
     },
     "SHARPDepthEditor/background_repair.py": {
       "algorithm": "git-blob-sha1",
@@ -328,7 +328,7 @@
     },
     "Setup/UpdateRelease.json": {
       "algorithm": "sha256",
-      "digest": "264ca94a6c1ad328da60cd67b484e013f3e3ae280c3f8e0631e5d1551f65fc5d"
+      "digest": "e5374702906bde22c73e4a8ea2e1b87a4e85fd8eb67d06a72a343ed5d2b5d403"
     },
     "Setup/injectz_update.py": {
       "algorithm": "sha256",
@@ -337,6 +337,18 @@
     "SHARP/wiggle_pivot.py": {
       "algorithm": "sha256",
       "digest": "8f60f512e03c01fdca0d3a2416d086fd6fce623a0101bdd6e28adfba37563d85"
+    },
+    "SHARP/wiggle_motion.py": {
+      "algorithm": "sha256",
+      "digest": "05320f694e87295b359582feaae954ebcaef51862e41de8208bea41272bf648b"
+    },
+    "Setup/BUILD_SOURCE.command": {
+      "algorithm": "sha256",
+      "digest": "f6862133f75c7183a394ddfc5294af0c45349d44feb01c503d3c2e1371534598"
+    },
+    "Setup/AppBundleMetadata.json": {
+      "algorithm": "sha256",
+      "digest": "c3209f7b0a3b52595c50ba2d538d10f024142578ebe52d819ee60cd91dd59205"
     }
   }
 }
