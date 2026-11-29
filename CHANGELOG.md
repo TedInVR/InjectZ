@@ -1,3 +1,7 @@
+# 0.3.24 — Restore rise pivot and order playback speeds
+
+- Restore pivot selection for Rise / Forward Loop and list 6 fps first while retaining existing preset speeds.
+
 # 0.3.23 — Slower wigglegrams and level rise loop
 
 - Add 6 fps playback, remove 3× stereo strength, and keep the camera level during the rise loop.

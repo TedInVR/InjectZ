@@ -131,6 +131,16 @@ with tempfile.TemporaryDirectory() as tmp:
     env.update(a=args, PHOTO=Path('rise.jpg'), render_frames_with_scene_distance=record_render)
     exec(compiled, env)
     assert len(matrices) == 8 and all(np.array_equal(m, env['K'].value) for m in matrices)
+    # A selected rise pivot must request a point and actually reframe it.
+    matrices.clear()
+    args = Arguments(); args.wiggle_frames = 6; args.wiggle_motion = 'rise'
+    args.wiggle_pivot_request = folder/'rise-pivot.request'
+    args.wiggle_pivot_request.with_suffix('.response').write_text(json.dumps({'mode':'point','x':.5,'y':.5}))
+    env.update(a=args, PHOTO=Path('rise-pivot.jpg'))
+    exec(compiled, env)
+    assert args.wiggle_pivot_request.exists()
+    assert len(matrices) == 8 and any(not np.array_equal(m, env['K'].value) for m in matrices)
+
     assert not list(folder.glob('*.mp4'))
     if shutil.which('ffmpeg'):
         args = Arguments(); args.wiggle_frames = 4; args.no_wiggle_video = False; args.wiggle_stereo = True; args.wiggle_fps = 6

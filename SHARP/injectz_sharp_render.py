@@ -313,7 +313,7 @@ if a.wiggle_frames:
     video_path = OUTDIR / f'{PHOTO.stem}_InjectZ_SHARP_Wiggle_Baseline{BASELINE:.3f}.mp4'
     stereo_path = OUTDIR / f'{PHOTO.stem}_InjectZ_SHARP_StereoWiggle_Baseline{BASELINE:.3f}.mp4'
     pivot = None
-    if a.wiggle_motion in ('side', 'circle', 'square') and a.wiggle_pivot_request:
+    if a.wiggle_motion in ('side', 'circle', 'square', 'rise') and a.wiggle_pivot_request:
         request = a.wiggle_pivot_request
         response = request.with_suffix('.response')
         request.write_text(json.dumps({'photo': str(PHOTO)}))

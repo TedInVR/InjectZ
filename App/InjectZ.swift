@@ -575,7 +575,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         wiggleFrames.toolTip = "The exported sequence includes both end views in addition to these middle views."
         inSection(wiggleFrames, 390, 75, 62, 30)
         wiggleFPS = NSPopUpButton(frame: .zero)
-        wiggleFPS.addItems(withTitles: ["12 fps", "24 fps", "30 fps", "60 fps", "6 fps"]); wiggleFPS.selectItem(at: 1)
+        wiggleFPS.addItems(withTitles: ["6 fps", "12 fps", "24 fps", "30 fps", "60 fps"]); wiggleFPS.selectItem(at: 2)
         inSection(wiggleFPS, 455, 75, 100, 30)
         let presetLabel = NSTextField(labelWithString: "Preset")
         inSection(presetLabel, 20, 38, 55)
@@ -713,6 +713,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "wiggleFrames": wiggleFrames.indexOfSelectedItem,
             "wiggleFramesValue": wiggleFrames.titleOfSelectedItem ?? "8",
             "wiggleFPS": wiggleFPS.indexOfSelectedItem,
+            "wiggleFPSValue": wiggleFPS.titleOfSelectedItem ?? "24 fps",
             "wiggleMotion": wiggleMotion.indexOfSelectedItem,
             "wiggleZoomStrength": wiggleZoomStrength.indexOfSelectedItem,
             "wiggleCard": wiggleCard.state == .on,
@@ -763,7 +764,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else if let index = p["wiggleFrames"] as? Int, (0..<4).contains(index) {
             wiggleFrames.selectItem(withTitle: ["4", "8", "16", "32"][index])
         }
-        if let value = p["wiggleFPS"] as? Int, (0..<wiggleFPS.numberOfItems).contains(value) { wiggleFPS.selectItem(at: value) }
+        if let value = p["wiggleFPSValue"] as? String, wiggleFPS.itemTitles.contains(value) {
+            wiggleFPS.selectItem(withTitle: value)
+        } else if let index = p["wiggleFPS"] as? Int, (0..<5).contains(index) {
+            // Presets saved before 0.3.24 used this order, including 6 fps last.
+            wiggleFPS.selectItem(withTitle: ["12 fps", "24 fps", "30 fps", "60 fps", "6 fps"][index])
+        }
         let motion = p["wiggleMotion"] as? Int ?? 0
         wiggleMotion.selectItem(at: (0..<wiggleMotion.numberOfItems).contains(motion) ? motion : 0)
         let zoom = p["wiggleZoomStrength"] as? Int ?? 0
@@ -1419,7 +1425,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if wantsWiggle {
                 let finish = finishingArguments()
                 args += ["--wiggle-frames", wiggleFrames.titleOfSelectedItem ?? "8",
-                         "--wiggle-fps", ["12", "24", "30", "60", "6"][max(0, wiggleFPS.indexOfSelectedItem)],
+                         "--wiggle-fps", ["6", "12", "24", "30", "60"][max(0, wiggleFPS.indexOfSelectedItem)],
                          "--wiggle-border", finish[1], "--wiggle-corners", finish[3]]
                 let zoomMode = wiggleMotion.indexOfSelectedItem == 1
                 let motion = ["side", "zoom", "circle", "square", "rise"][max(0, wiggleMotion.indexOfSelectedItem)]
@@ -1431,7 +1437,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if wantsViews { args.append("--export-wiggle-views") }
                 if wantsStereoAnimation { args += ["--wiggle-stereo", "--wiggle-stereo-separation", ["0.02", "0.04", "0.06", "0.10", "0.12"][max(0, wiggleStereoDepth.indexOfSelectedItem)]] }
                 if !wantsAnimation { args.append("--no-wiggle-video") }
-                if !zoomMode && motion != "rise" { args += ["--wiggle-pivot-request", outputDir.appendingPathComponent("wiggle-pivot.request").path] }
+                if !zoomMode { args += ["--wiggle-pivot-request", outputDir.appendingPathComponent("wiggle-pivot.request").path] }
             }
             if softenSharpEdges?.state == .on {
                 args += ["--soften-depth-edges", "--edge-soften-radius", String(edgeRadius?.doubleValue ?? 2),
@@ -1473,7 +1479,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         var pivotTimer: Timer?
-        if wantsWiggle && !isIW3 && wiggleMotion.indexOfSelectedItem != 1 && wiggleMotion.indexOfSelectedItem != 4 {
+        if wantsWiggle && !isIW3 && wiggleMotion.indexOfSelectedItem != 1 {
             let request = outputDir.appendingPathComponent("wiggle-pivot.request")
             let response = outputDir.appendingPathComponent("wiggle-pivot.response")
             pivotTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { timer in
