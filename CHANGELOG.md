@@ -1,3 +1,7 @@
+# 0.3.23 — Slower wigglegrams and level rise loop
+
+- Add 6 fps playback, remove 3× stereo strength, and keep the camera level during the rise loop.
+
 # 0.3.22 — Square and raised camera loops
 
 - Add forward-right-back-left and rise-forward-down-back animation paths.

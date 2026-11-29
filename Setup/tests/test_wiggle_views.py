@@ -122,9 +122,18 @@ with tempfile.TemporaryDirectory() as tmp:
     x_span = max(c[0] for c in cameras) - min(c[0] for c in cameras)
     z_span = max(c[2] for c in cameras) - min(c[2] for c in cameras)
     assert np.isclose(x_span, .4) and np.isclose(z_span, .4)
+    # Rise moves the camera with no automatic principal-point shift.
+    matrices = []
+    def record_render(sp, views, matrix, width, height, **kwargs):
+        matrices.append(matrix.value.copy())
+        return iter([0])
+    args = Arguments(); args.wiggle_frames = 6; args.wiggle_motion = 'rise'
+    env.update(a=args, PHOTO=Path('rise.jpg'), render_frames_with_scene_distance=record_render)
+    exec(compiled, env)
+    assert len(matrices) == 8 and all(np.array_equal(m, env['K'].value) for m in matrices)
     assert not list(folder.glob('*.mp4'))
     if shutil.which('ffmpeg'):
-        args = Arguments(); args.wiggle_frames = 4; args.no_wiggle_video = False; args.wiggle_stereo = True
+        args = Arguments(); args.wiggle_frames = 4; args.no_wiggle_video = False; args.wiggle_stereo = True; args.wiggle_fps = 6
         args.export_wiggle_views = False; env['a'] = args; env['PHOTO'] = Path('test.jpg')
         exec(compiled, env)
         assert (folder/'test_InjectZ_SHARP_Wiggle_Baseline0.060.mp4').stat().st_size > 0

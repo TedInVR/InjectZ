@@ -575,7 +575,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         wiggleFrames.toolTip = "The exported sequence includes both end views in addition to these middle views."
         inSection(wiggleFrames, 390, 75, 62, 30)
         wiggleFPS = NSPopUpButton(frame: .zero)
-        wiggleFPS.addItems(withTitles: ["12 fps", "24 fps", "30 fps", "60 fps"]); wiggleFPS.selectItem(at: 1)
+        wiggleFPS.addItems(withTitles: ["12 fps", "24 fps", "30 fps", "60 fps", "6 fps"]); wiggleFPS.selectItem(at: 1)
         inSection(wiggleFPS, 455, 75, 100, 30)
         let presetLabel = NSTextField(labelWithString: "Preset")
         inSection(presetLabel, 20, 38, 55)
@@ -609,7 +609,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         wiggleStereo.toolTip = "Export a parallel side-by-side 3D video for a stereo viewer."
         inSection(wiggleStereo, 285, 82, 115)
         wiggleStereoDepth = NSPopUpButton(frame: .zero)
-        wiggleStereoDepth.addItems(withTitles: ["Low 3D", "Medium 3D", "Strong 3D", "Extra Strong 3D", "2× Strong 3D", "3× Strong 3D"])
+        wiggleStereoDepth.addItems(withTitles: ["Low 3D", "Medium 3D", "Strong 3D", "Extra Strong 3D", "2× Strong 3D"])
         wiggleStereoDepth.selectItem(at: 1)
         wiggleStereoDepth.toolTip = "Controls left/right eye separation independently of camera movement."
         inSection(wiggleStereoDepth, 405, 78, 140, 30)
@@ -757,7 +757,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         wiggleViews.state = (p["wiggleViews"] as? Bool ?? false) ? .on : .off
         wiggleStereo.state = (p["wiggleStereo"] as? Bool ?? false) ? .on : .off
         let stereoDepth = p["wiggleStereoDepth"] as? Int ?? 1
-        wiggleStereoDepth.selectItem(at: (0..<wiggleStereoDepth.numberOfItems).contains(stereoDepth) ? stereoDepth : 1)
+        wiggleStereoDepth.selectItem(at: stereoDepth == 5 ? 4 : ((0..<wiggleStereoDepth.numberOfItems).contains(stereoDepth) ? stereoDepth : 1))
         if let value = p["wiggleFramesValue"] as? String, wiggleFrames.itemTitles.contains(value) {
             wiggleFrames.selectItem(withTitle: value)
         } else if let index = p["wiggleFrames"] as? Int, (0..<4).contains(index) {
@@ -1419,7 +1419,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if wantsWiggle {
                 let finish = finishingArguments()
                 args += ["--wiggle-frames", wiggleFrames.titleOfSelectedItem ?? "8",
-                         "--wiggle-fps", ["12", "24", "30", "60"][max(0, wiggleFPS.indexOfSelectedItem)],
+                         "--wiggle-fps", ["12", "24", "30", "60", "6"][max(0, wiggleFPS.indexOfSelectedItem)],
                          "--wiggle-border", finish[1], "--wiggle-corners", finish[3]]
                 let zoomMode = wiggleMotion.indexOfSelectedItem == 1
                 let motion = ["side", "zoom", "circle", "square", "rise"][max(0, wiggleMotion.indexOfSelectedItem)]
@@ -1429,9 +1429,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     args += ["--wiggle-card-color", cardColorHex(), "--wiggle-card-title", wiggleCardTitle.stringValue]
                 }
                 if wantsViews { args.append("--export-wiggle-views") }
-                if wantsStereoAnimation { args += ["--wiggle-stereo", "--wiggle-stereo-separation", ["0.02", "0.04", "0.06", "0.10", "0.12", "0.18"][max(0, wiggleStereoDepth.indexOfSelectedItem)]] }
+                if wantsStereoAnimation { args += ["--wiggle-stereo", "--wiggle-stereo-separation", ["0.02", "0.04", "0.06", "0.10", "0.12"][max(0, wiggleStereoDepth.indexOfSelectedItem)]] }
                 if !wantsAnimation { args.append("--no-wiggle-video") }
-                if !zoomMode { args += ["--wiggle-pivot-request", outputDir.appendingPathComponent("wiggle-pivot.request").path] }
+                if !zoomMode && motion != "rise" { args += ["--wiggle-pivot-request", outputDir.appendingPathComponent("wiggle-pivot.request").path] }
             }
             if softenSharpEdges?.state == .on {
                 args += ["--soften-depth-edges", "--edge-soften-radius", String(edgeRadius?.doubleValue ?? 2),
@@ -1473,7 +1473,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         var pivotTimer: Timer?
-        if wantsWiggle && !isIW3 && wiggleMotion.indexOfSelectedItem != 1 {
+        if wantsWiggle && !isIW3 && wiggleMotion.indexOfSelectedItem != 1 && wiggleMotion.indexOfSelectedItem != 4 {
             let request = outputDir.appendingPathComponent("wiggle-pivot.request")
             let response = outputDir.appendingPathComponent("wiggle-pivot.response")
             pivotTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { timer in

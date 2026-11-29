@@ -313,7 +313,7 @@ if a.wiggle_frames:
     video_path = OUTDIR / f'{PHOTO.stem}_InjectZ_SHARP_Wiggle_Baseline{BASELINE:.3f}.mp4'
     stereo_path = OUTDIR / f'{PHOTO.stem}_InjectZ_SHARP_StereoWiggle_Baseline{BASELINE:.3f}.mp4'
     pivot = None
-    if a.wiggle_motion in ('side', 'circle', 'square', 'rise') and a.wiggle_pivot_request:
+    if a.wiggle_motion in ('side', 'circle', 'square') and a.wiggle_pivot_request:
         request = a.wiggle_pivot_request
         response = request.with_suffix('.response')
         request.write_text(json.dumps({'photo': str(PHOTO)}))
@@ -356,11 +356,6 @@ if a.wiggle_frames:
                 y3 = (py - float(K[1,2])) * depth / fy
                 matrix[0,2] += fx * (x3 / depth - (x3 - center[0]) / (depth - center[2]))
                 matrix[1,2] += fy * (y3 / depth - (y3 - center[1]) / (depth - center[2]))
-            elif a.wiggle_motion == 'rise':
-                # Keep the middle of the scene in frame as the camera rises.
-                # This shifts the projection; it does not physically tilt the camera.
-                aim_depth = max(near_depth, center[2] + 1e-6)
-                matrix[1,2] += float(K[1,1]) * center[1] / (aim_depth - center[2])
             rgb = next(render_frames_with_scene_distance(sp, [view], matrix, original_w, H,
                 background=(1.,1.,1.), backend='metal'))
             temp = folder / f'render_{kind}.png'
