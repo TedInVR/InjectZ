@@ -1,3 +1,7 @@
+# 0.3.21 — Stronger circular motion
+
+- Balance circular sideways travel with forward travel, and add three stronger stereo video settings.
+
 # 0.3.20 — Stereo and circular wigglegrams
 
 - Add a circular/oval path, parallel stereo video export with independent stereo strength, and stronger zoom settings.

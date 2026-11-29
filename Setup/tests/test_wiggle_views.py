@@ -112,6 +112,16 @@ with tempfile.TemporaryDirectory() as tmp:
     assert len(zoom_views) == 6
     with Image.open(zoom_views[0]) as first, Image.open(zoom_views[-1]) as last:
         assert first.size == last.size == (40, 30)
+    # With a strong forward move, the circular path must travel as far
+    # sideways as it moves forward, even when stereo baseline is small.
+    cameras.clear()
+    args = Arguments(); args.wiggle_frames = 6; args.wiggle_motion = 'circle'
+    args.wiggle_zoom_strength = .2
+    env.update(a=args, PHOTO=Path('circle.jpg'))
+    exec(compiled, env)
+    x_span = max(c[0] for c in cameras) - min(c[0] for c in cameras)
+    z_span = max(c[2] for c in cameras) - min(c[2] for c in cameras)
+    assert np.isclose(x_span, .4) and np.isclose(z_span, .4)
     assert not list(folder.glob('*.mp4'))
     if shutil.which('ffmpeg'):
         args = Arguments(); args.wiggle_frames = 4; args.no_wiggle_video = False; args.wiggle_stereo = True

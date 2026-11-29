@@ -374,7 +374,10 @@ if a.wiggle_frames:
             # Closed loop has no repeated final frame; side and zoom use a
             # one-way sequence and reverse it when producing the video.
             phase = i / total if a.wiggle_motion == 'circle' else i / (total - 1)
-            center = camera_center(a.wiggle_motion, phase, BASELINE, zoom_distance)
+            # Circular travel uses the larger of the requested lateral span and
+            # forward travel, so a strong zoom does not flatten the circle.
+            horizontal_span = max(BASELINE, zoom_distance) if a.wiggle_motion == 'circle' else BASELINE
+            center = camera_center(a.wiggle_motion, phase, horizontal_span, zoom_distance)
             if not a.no_wiggle_video or a.export_wiggle_views:
                 frame = render_view(center, 0., i, 'mono')
                 frame.save(folder / f'view_{i:04d}.png'); frame.close()

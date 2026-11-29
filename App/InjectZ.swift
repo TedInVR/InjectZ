@@ -609,7 +609,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         wiggleStereo.toolTip = "Export a parallel side-by-side 3D video for a stereo viewer."
         inSection(wiggleStereo, 285, 82, 115)
         wiggleStereoDepth = NSPopUpButton(frame: .zero)
-        wiggleStereoDepth.addItems(withTitles: ["Low 3D", "Medium 3D", "Strong 3D"])
+        wiggleStereoDepth.addItems(withTitles: ["Low 3D", "Medium 3D", "Strong 3D", "Extra Strong 3D", "2× Strong 3D", "3× Strong 3D"])
         wiggleStereoDepth.selectItem(at: 1)
         wiggleStereoDepth.toolTip = "Controls left/right eye separation independently of camera movement."
         inSection(wiggleStereoDepth, 405, 78, 140, 30)
@@ -1429,7 +1429,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     args += ["--wiggle-card-color", cardColorHex(), "--wiggle-card-title", wiggleCardTitle.stringValue]
                 }
                 if wantsViews { args.append("--export-wiggle-views") }
-                if wantsStereoAnimation { args += ["--wiggle-stereo", "--wiggle-stereo-separation", ["0.02", "0.04", "0.06"][max(0, wiggleStereoDepth.indexOfSelectedItem)]] }
+                if wantsStereoAnimation { args += ["--wiggle-stereo", "--wiggle-stereo-separation", ["0.02", "0.04", "0.06", "0.10", "0.12", "0.18"][max(0, wiggleStereoDepth.indexOfSelectedItem)]] }
                 if !wantsAnimation { args.append("--no-wiggle-video") }
                 if !zoomMode { args += ["--wiggle-pivot-request", outputDir.appendingPathComponent("wiggle-pivot.request").path] }
             }
