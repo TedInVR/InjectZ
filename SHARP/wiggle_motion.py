@@ -17,6 +17,20 @@ def camera_center(mode, phase, horizontal_span, forward_span):
         angle = 2 * math.pi * phase
         return (horizontal_span * math.sin(angle) / 2, 0.0,
                 forward_span * (1 - math.cos(angle)) / 2)
+    if mode in ('square', 'rise'):
+        # Four straight legs, traversed in one direction without reversal.
+        # Coordinates use y-down, so negative y lifts the camera.
+        q = (phase % 1.0) * 4
+        leg, t = int(q), q % 1.0
+        if mode == 'square':
+            points = [(0., 0., 0.), (0., 0., forward_span),
+                      (horizontal_span, 0., forward_span),
+                      (horizontal_span, 0., 0.), (0., 0., 0.)]
+        else:
+            points = [(0., 0., 0.), (0., -horizontal_span, 0.),
+                      (0., -horizontal_span, forward_span),
+                      (0., 0., forward_span), (0., 0., 0.)]
+        return tuple(a + (b - a) * t for a, b in zip(points[leg], points[leg + 1]))
     if mode == 'side':
         return (horizontal_span * (phase - .5), 0.0, 0.0)
     if mode == 'zoom':

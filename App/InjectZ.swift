@@ -593,7 +593,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let motionLabel = NSTextField(labelWithString: "Motion")
         inSection(motionLabel, 20, 123, 55)
         wiggleMotion = NSPopUpButton(frame: .zero)
-        wiggleMotion.addItems(withTitles: ["Side to Side", "Zoom In / Out", "Circular / Oval"])
+        wiggleMotion.addItems(withTitles: ["Side to Side", "Zoom In / Out", "Circular / Oval", "Square: Forward / Right", "Rise / Forward Loop"])
         wiggleMotion.toolTip = "Choose sideways movement or a forward-and-back virtual camera move."
         inSection(wiggleMotion, 75, 119, 190, 30)
         let zoomLabel = NSTextField(labelWithString: "Zoom strength")
@@ -1422,7 +1422,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                          "--wiggle-fps", ["12", "24", "30", "60"][max(0, wiggleFPS.indexOfSelectedItem)],
                          "--wiggle-border", finish[1], "--wiggle-corners", finish[3]]
                 let zoomMode = wiggleMotion.indexOfSelectedItem == 1
-                let motion = ["side", "zoom", "circle"][max(0, wiggleMotion.indexOfSelectedItem)]
+                let motion = ["side", "zoom", "circle", "square", "rise"][max(0, wiggleMotion.indexOfSelectedItem)]
                 args += ["--wiggle-motion", motion,
                          "--wiggle-zoom-strength", ["0.05", "0.10", "0.20", "0.40", "0.60"][max(0, wiggleZoomStrength.indexOfSelectedItem)]]
                 if wiggleCard.state == .on {

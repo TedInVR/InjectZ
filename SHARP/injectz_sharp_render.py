@@ -123,7 +123,7 @@ p.add_argument("--edge-soften-radius", type=float, default=2.0)
 p.add_argument("--edge-soften-strength", type=float, default=0.35)
 p.add_argument("--wiggle-frames", type=int, default=0, help="Number of intermediate views between the two eyes")
 p.add_argument("--wiggle-fps", type=int, default=24)
-p.add_argument("--wiggle-motion", choices=("side", "zoom", "circle"), default="side")
+p.add_argument("--wiggle-motion", choices=("side", "zoom", "circle", "square", "rise"), default="side")
 p.add_argument("--wiggle-zoom-strength", type=float, default=0.05)
 p.add_argument("--wiggle-border", type=float, default=0)
 p.add_argument("--wiggle-corners", type=float, default=0)
@@ -313,7 +313,7 @@ if a.wiggle_frames:
     video_path = OUTDIR / f'{PHOTO.stem}_InjectZ_SHARP_Wiggle_Baseline{BASELINE:.3f}.mp4'
     stereo_path = OUTDIR / f'{PHOTO.stem}_InjectZ_SHARP_StereoWiggle_Baseline{BASELINE:.3f}.mp4'
     pivot = None
-    if a.wiggle_motion in ('side', 'circle') and a.wiggle_pivot_request:
+    if a.wiggle_motion in ('side', 'circle', 'square', 'rise') and a.wiggle_pivot_request:
         request = a.wiggle_pivot_request
         response = request.with_suffix('.response')
         request.write_text(json.dumps({'photo': str(PHOTO)}))
@@ -356,6 +356,11 @@ if a.wiggle_frames:
                 y3 = (py - float(K[1,2])) * depth / fy
                 matrix[0,2] += fx * (x3 / depth - (x3 - center[0]) / (depth - center[2]))
                 matrix[1,2] += fy * (y3 / depth - (y3 - center[1]) / (depth - center[2]))
+            elif a.wiggle_motion == 'rise':
+                # Keep the middle of the scene in frame as the camera rises.
+                # This shifts the projection; it does not physically tilt the camera.
+                aim_depth = max(near_depth, center[2] + 1e-6)
+                matrix[1,2] += float(K[1,1]) * center[1] / (aim_depth - center[2])
             rgb = next(render_frames_with_scene_distance(sp, [view], matrix, original_w, H,
                 background=(1.,1.,1.), backend='metal'))
             temp = folder / f'render_{kind}.png'
@@ -373,10 +378,10 @@ if a.wiggle_frames:
         for i in range(total):
             # Closed loop has no repeated final frame; side and zoom use a
             # one-way sequence and reverse it when producing the video.
-            phase = i / total if a.wiggle_motion == 'circle' else i / (total - 1)
+            phase = i / total if a.wiggle_motion in ('circle', 'square', 'rise') else i / (total - 1)
             # Circular travel uses the larger of the requested lateral span and
             # forward travel, so a strong zoom does not flatten the circle.
-            horizontal_span = max(BASELINE, zoom_distance) if a.wiggle_motion == 'circle' else BASELINE
+            horizontal_span = max(BASELINE, zoom_distance) if a.wiggle_motion in ('circle', 'square', 'rise') else BASELINE
             center = camera_center(a.wiggle_motion, phase, horizontal_span, zoom_distance)
             if not a.no_wiggle_video or a.export_wiggle_views:
                 frame = render_view(center, 0., i, 'mono')
@@ -397,7 +402,7 @@ if a.wiggle_frames:
             for i in range(total):
                 shutil.copyfile(folder / f'view_{i:04d}.png', views_path / f'view_{i+1:04d}.png')
             print(f'Saved {total} views: {views_path}', flush=True)
-        order = list(range(total)) if a.wiggle_motion == 'circle' else list(range(total)) + list(range(total - 2, 0, -1))
+        order = list(range(total)) if a.wiggle_motion in ('circle', 'square', 'rise') else list(range(total)) + list(range(total - 2, 0, -1))
         def encode(prefix, output):
             for i, source_index in enumerate(order):
                 os.link(folder / f'{prefix}_{source_index:04d}.png', folder / f'{prefix}_frame_{i:04d}.png')

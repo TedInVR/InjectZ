@@ -1,10 +1,10 @@
 {
-  "version": "0.3.21",
+  "version": "0.3.22",
   "format": 1,
   "files": {
     "App/InjectZ.swift": {
       "algorithm": "sha256",
-      "digest": "adc4734e9ee8666cc9110bdb39ba551fb86671b1bcf6fbe31896411305f78e2b"
+      "digest": "6f64663385ef6ed32a11e61036e07c00428085a05d5a6743b221d2448d65b344"
     },
     "Assets/AudioAlerts/Inject Z Conversion Complete - usesuno.com.m4a": {
       "algorithm": "git-blob-sha1",
@@ -196,7 +196,7 @@
     },
     "Assets/InjectZ_User_Guide.html": {
       "algorithm": "sha256",
-      "digest": "75c5f963d5a64a0f48600083af8081cd1273cf03b64afcf93a62519f346bf7a8"
+      "digest": "d992a1a1cc08009fa45f1ac88366d150a7b322c3e8f28c942a96af7b9eca79ff"
     },
     "IW3/IW3SettingHelp.json": {
       "algorithm": "git-blob-sha1",
@@ -276,11 +276,11 @@
     },
     "SHARP/injectz_engine.py": {
       "algorithm": "sha256",
-      "digest": "3da6d6dd2ee0f89b418b33535908b6bfd67179625b5fbfbf21d1c3dce6273e98"
+      "digest": "22b07ae4010436077ab6f68e989a5b937819fb038c7132fd1a6f79141e545391"
     },
     "SHARP/injectz_sharp_render.py": {
       "algorithm": "sha256",
-      "digest": "8b9b7d6568287af85005ea870f05ae9d7d2e93cfb62daa63f82b8e5f4de6ed94"
+      "digest": "9c7eee295dd849289c73524dd8a072476994ff2554b2f851aba58403c289b7b6"
     },
     "SHARPDepthEditor/background_repair.py": {
       "algorithm": "git-blob-sha1",
@@ -328,7 +328,7 @@
     },
     "Setup/UpdateRelease.json": {
       "algorithm": "sha256",
-      "digest": "6986dc3e93156ff1412e976f4dc5a8d570983cad69063f8fdcb09af66c4915e5"
+      "digest": "a653d083d4f73103d5836eae3519a95d66a639120514cd6888544eac81e797e9"
     },
     "Setup/injectz_update.py": {
       "algorithm": "sha256",
@@ -340,15 +340,15 @@
     },
     "SHARP/wiggle_motion.py": {
       "algorithm": "sha256",
-      "digest": "05320f694e87295b359582feaae954ebcaef51862e41de8208bea41272bf648b"
+      "digest": "e5ea7a2be59bd498e994aa90a750f9d764b3d711209d5494c0a218f1146c9361"
     },
     "Setup/BUILD_SOURCE.command": {
       "algorithm": "sha256",
-      "digest": "37fce494d1c741de61237c7c41d283b34fe248acb3bae620ae176f2ec5169adb"
+      "digest": "ca2783fc9683e64c9bb51b4b8154ffbedb11e3e7a80487fa1f1f720833b05e41"
     },
     "Setup/AppBundleMetadata.json": {
       "algorithm": "sha256",
-      "digest": "f16abed3c2f0fccc0b9ff62cd5241b1ec3616c70e6183ee7c7c13603b61e94c1"
+      "digest": "75a452655df30bd5aa0a358ff640fc782b11f9095bd7a8c5f09b4bc741e807aa"
     }
   }
 }

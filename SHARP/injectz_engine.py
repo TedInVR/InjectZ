@@ -35,7 +35,7 @@ def main():
     p.add_argument("--edge-soften-strength",type=float,default=0.35)
     p.add_argument("--wiggle-frames",type=int,default=0)
     p.add_argument("--wiggle-fps",type=int,default=24)
-    p.add_argument("--wiggle-motion",choices=["side","zoom","circle"],default="side")
+    p.add_argument("--wiggle-motion",choices=["side","zoom","circle","square","rise"],default="side")
     p.add_argument("--wiggle-zoom-strength",type=float,default=0.05)
     p.add_argument("--wiggle-border",type=float,default=0)
     p.add_argument("--wiggle-corners",type=float,default=0)

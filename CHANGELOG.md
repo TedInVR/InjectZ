@@ -1,3 +1,7 @@
+# 0.3.22 — Square and raised camera loops
+
+- Add forward-right-back-left and rise-forward-down-back animation paths.
+
 # 0.3.21 — Stronger circular motion
 
 - Balance circular sideways travel with forward travel, and add three stronger stereo video settings.

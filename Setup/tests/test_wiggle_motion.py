@@ -23,6 +23,17 @@ class MotionTests(unittest.TestCase):
         self.assertAlmostEqual(right[0] - left[0], .2)
         self.assertEqual(left[1:], right[1:])
 
+    def test_square_and_rise_corners(self):
+        expected = {
+            'square': [(0,0,0), (0,0,2), (3,0,2), (3,0,0), (0,0,0)],
+            'rise': [(0,0,0), (0,-3,0), (0,-3,2), (0,0,2), (0,0,0)],
+        }
+        for mode, points in expected.items():
+            for i, point in enumerate(points):
+                self.assertEqual(motion.camera_center(mode, i / 4, 3, 2), point)
+            self.assertEqual(motion.camera_center(mode, .125, 3, 2),
+                             (0, 0, 1) if mode == 'square' else (0, -1.5, 0))
+
     def test_invalid_values_fail(self):
         with self.assertRaises(ValueError): motion.camera_center('circle', math.nan, 1, 1)
         with self.assertRaises(ValueError): motion.stereo_centers((0, 0, 0), -.1)
