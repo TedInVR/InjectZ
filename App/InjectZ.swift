@@ -1490,7 +1490,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let image = NSImage(contentsOf: photo) {
                     let panel = NSAlert()
                     panel.messageText = "Choose the wigglegram pivot"
-                    panel.informativeText = "Click the person or object you want to stay steady. Strong movement can reveal incomplete image edges. This does not change your still stereo exports."
+                    panel.informativeText = self.wiggleMotion.indexOfSelectedItem == 4 ? "For Rise / Forward Loop, the selected point is stabilized horizontally; it moves vertically as the level camera rises. Strong movement can reveal incomplete edges." : "Click the person or object you want to stay steady. Strong movement can reveal incomplete image edges. This does not change your still stereo exports."
                     let view = WigglePivotImageView(image: image, frame: NSRect(x: 0, y: 0, width: 620, height: 450))
                     panel.accessoryView = view
                     panel.addButton(withTitle: "Use Selected Point")
@@ -1609,7 +1609,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                 let video = outputDir.appendingPathComponent("\(stem)_InjectZ_SHARP_StereoWiggle_Baseline\(baseline).mp4")
                                 if fm.fileExists(atPath: video.path) {
                                     let destination = unusedDestination("\(originalPhoto.deletingPathExtension().lastPathComponent)_InjectZ_SHARP_StereoWiggle_Depth\(baseline)", "mp4")
-                                    do { try fm.copyItem(at: video, to: destination); if result == nil { result = destination } }
+                                    do { try fm.copyItem(at: video, to: destination); result = destination }
                                     catch { completionNote += " (stereo video could not be copied to the photo folder)" }
                                 } else { completionNote += " (stereo video output was not found)" }
                             }

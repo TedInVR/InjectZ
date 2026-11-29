@@ -140,6 +140,7 @@ with tempfile.TemporaryDirectory() as tmp:
     exec(compiled, env)
     assert args.wiggle_pivot_request.exists()
     assert len(matrices) == 8 and any(not np.array_equal(m, env['K'].value) for m in matrices)
+    assert all(m[1, 2] == env['K'].value[1, 2] for m in matrices), 'Rise must not shift the vertical view'
 
     assert not list(folder.glob('*.mp4'))
     if shutil.which('ffmpeg'):

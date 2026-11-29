@@ -1,3 +1,7 @@
+# 0.3.25 — Level rise and stereo preview
+
+- Keep rise camera framing level with a selected pivot and automatically open selected stereo video.
+
 # 0.3.24 — Restore rise pivot and order playback speeds
 
 - Restore pivot selection for Rise / Forward Loop and list 6 fps first while retaining existing preset speeds.

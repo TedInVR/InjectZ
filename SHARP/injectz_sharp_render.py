@@ -355,7 +355,8 @@ if a.wiggle_frames:
                 x3 = (px - float(K[0,2])) * depth / fx
                 y3 = (py - float(K[1,2])) * depth / fy
                 matrix[0,2] += fx * (x3 / depth - (x3 - center[0]) / (depth - center[2]))
-                matrix[1,2] += fy * (y3 / depth - (y3 - center[1]) / (depth - center[2]))
+                if a.wiggle_motion != 'rise':
+                    matrix[1,2] += fy * (y3 / depth - (y3 - center[1]) / (depth - center[2]))
             rgb = next(render_frames_with_scene_distance(sp, [view], matrix, original_w, H,
                 background=(1.,1.,1.), backend='metal'))
             temp = folder / f'render_{kind}.png'
