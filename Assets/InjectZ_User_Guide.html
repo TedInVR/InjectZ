@@ -27,6 +27,9 @@
 <p>Photos must have Reframe available and use the separate <strong>InjectZ Working Library.photoslibrary</strong>. Accessibility and Photos automation permissions must be approved. The library guard blocks imports if it cannot verify the correct library.</p>
 <p>During conversion, Photos comes to the front and its editor is operated automatically. Leave the controls alone until the run finishes or reports an error. Processing failures and available pan limits can vary by photograph. A daily quota has not been independently confirmed.</p>
 <p>After successful completion, the app attempts to remove the temporary album. This cleanup is best effort; do not assume it permanently purges all imported media from Photos storage.</p>
+<h2 id="batch-conversion">Batch conversion</h2>
+<p>Drag two or more ordinary photos onto Inject Z, or select multiple photos with <strong>Choose Photo</strong>. Choose the engine, depth, formats and other options, then click <strong>Convert</strong>. Each photo is processed in turn with the same settings, and exports are saved beside that photo. SHARP animations with a pivot ask separately for each photo; Apple Reframe uses the guided workflow for each image.</p>
+<p>The photo field shows the current photo and batch position. Settings are locked while it runs. To stop after the current photo, choose <strong>File → Stop Batch After Current Photo</strong>. On failure the batch stops and reports completed and unstarted photos; completed exports remain available. Use the File menu for separate stereo-eye files.</p>
 <h2>Choosing output formats</h2>
 <p>You can check more than one format before clicking Convert. The app makes separate output files from the same stereo conversion.</p>
 <table>
@@ -92,8 +95,7 @@ image</h2>
 <strong>Crossview (Right / Left)</strong> in the arrangement dialog. A
 single image dropped onto the app is loaded as a 2D photo.</li>
 <li>To use two separate eye files, choose <strong>File → Open Left and
-Right Images…</strong> and select exactly two images, or drag both onto
-the app. The dialog shows their filenames; choose which is the left
+Right Images…</strong> and select exactly two images. Dragging multiple photos loads a batch. The dialog shows their filenames; choose which is the left
 eye.</li>
 <li>Select one or more output formats, optional framing, and, if
 desired, <strong>Save separate left/right images</strong>. Click

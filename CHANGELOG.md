@@ -1,3 +1,8 @@
+# 0.3.26 — Batch photo conversion
+
+- Queue multiple dropped or selected photos for sequential conversion with the same settings.
+- Keep separate stereo-eye import in the File menu; stop the queue safely on errors or by user request.
+
 # 0.3.25 — Level rise and stereo preview
 
 - Keep rise camera framing level with a selected pivot and automatically open selected stereo video.

@@ -45,6 +45,12 @@ During conversion, Photos comes to the front and its editor is operated automati
 
 After successful completion, the app attempts to remove the temporary album. This cleanup is best effort; do not assume it permanently purges all imported media from Photos storage.
 
+## Batch conversion
+
+Drag two or more ordinary photos onto Inject Z, or select multiple photos with **Choose Photo**. Choose your engine, depth, formats and other options, then click **Convert**. Inject Z converts one photo at a time with those settings and saves each photo’s exports beside that photo. SHARP animations that use a pivot ask for a pivot separately for each photo. Apple Reframe uses the same guided workflow for each image.
+
+The photo field shows the current photo and its place in the batch. Settings are locked while it runs. To stop after the current photo finishes, choose **File → Stop Batch After Current Photo**. If a conversion fails, the batch stops and reports how many photos completed and how many were not started; completed exports remain available. Choosing separate stereo-eye files remains a File-menu operation.
+
 ## Choosing output formats
 
 You can check more than one format before clicking Convert. The app makes separate output files from the same stereo conversion.
@@ -76,7 +82,7 @@ The five common stereo-format checkboxes stay on the main screen. Click **Additi
 You can reformat an existing stereo pair without making a new 2D-to-3D conversion.
 
 1. Choose **File → Open Stereo Image…** and select **Parallel (Left / Right)** or **Crossview (Right / Left)** in the arrangement dialog. A single image dropped onto the app is loaded as a 2D photo.
-2. To use two separate eye files, choose **File → Open Left and Right Images…** and select exactly two images, or drag both onto the app. The dialog shows their filenames; choose which is the left eye.
+2. To use two separate eye files, choose **File → Open Left and Right Images…** and select exactly two images. Dragging two or more ordinary photos loads a conversion batch. The dialog shows their filenames; choose which is the left eye.
 3. Select one or more output formats, optional framing, and, if desired, **Save separate left/right images**. Click **Convert**. Inject Z uses the imported eyes for still-image outputs rather than generating a replacement pair.
 
 Use full-width side-by-side images, with equal-sized left and right halves and an even total width. Separate eye images must have the same pixel dimensions. The app does not automatically identify the eye order or correct a squeezed half-width side-by-side image; expand it to full-width first. Existing stereo inputs are not automatically aligned or cropped. Originals are kept intact.

@@ -72,6 +72,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // INJECTZ_DEFER_OPEN_UNTIL_READY_20261007
     private var mainUIReady = false
     private var pendingLaunchPhoto: URL?
+    private var pendingLaunchPhotos: [URL] = []
+    private var selectedBatch: [URL] = []
+    private var batchRemaining: [URL] = []
+    private var batchActive = false
+    private var batchStartedAsync = false
+    private var batchTotal = 0
+    private var batchCompleted = 0
+    private var batchCancelRequested = false
+    private var batchLockedWindows: [(NSWindow, Bool)] = []
+    private var batchKeyMonitor: Any?
 
     var window: NSWindow!
     var automaticUpdateItems: [NSMenuItem] = []
@@ -199,7 +209,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         buildUI()
         InjectZUpdates.shared.register()
         mainUIReady = true
-        if let photo = pendingLaunchPhoto {
+        if !pendingLaunchPhotos.isEmpty {
+            let photos = pendingLaunchPhotos
+            pendingLaunchPhotos.removeAll()
+            receiveDroppedImages(photos)
+        } else if let photo = pendingLaunchPhoto {
             pendingLaunchPhoto = nil
             selectPhoto(photo)
         }
@@ -302,6 +316,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let eyesItem = NSMenuItem(title: "Open Left and Right Images…", action: #selector(openStereoEyes), keyEquivalent: "")
         eyesItem.target = self; fileMenu.addItem(eyesItem)
         fileMenu.addItem(NSMenuItem.separator())
+        let cancelBatchItem = NSMenuItem(title: "Stop Batch After Current Photo", action: #selector(stopBatchAfterCurrentPhoto), keyEquivalent: "")
+        cancelBatchItem.target = self; fileMenu.addItem(cancelBatchItem)
         let closeItem = NSMenuItem(title: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         closeItem.keyEquivalentModifierMask = [.command]
         fileMenu.addItem(closeItem)
@@ -354,8 +370,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard let photo = urls.first else { return }
-        selectPhoto(photo)
+        guard !urls.isEmpty, !batchActive else { return }
+        if mainUIReady { receiveDroppedImages(urls) }
+        else { pendingLaunchPhotos = urls }
         if mainUIReady {
             window?.makeKeyAndOrderFront(nil)
             NSRunningApplication.current.activate(options: [.activateAllWindows])
@@ -1189,10 +1206,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func choosePhoto() {
         let p = NSOpenPanel()
-        p.allowsMultipleSelection = false
+        guard !batchActive else { return }
+        p.allowsMultipleSelection = true
         p.canChooseDirectories = false
         p.allowedContentTypes = [.image]
-        if p.runModal() == .OK, let u = p.url { selectPhoto(u) }
+        if p.runModal() == .OK { receiveDroppedImages(p.urls) }
     }
 
     func selectPhoto(_ u: URL) {
@@ -1202,6 +1220,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             pendingLaunchPhoto = u
             return
         }
+        if !batchActive { selectedBatch.removeAll() }
         selectedPhoto = u
         stereoInputFormat = nil
         stereoRightEye = nil
@@ -1245,30 +1264,122 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func receiveDroppedImages(_ urls: [URL]) {
-        if urls.count == 1 { selectPhoto(urls[0]) }
-        else { chooseEyeOrder(urls) }
+        guard !batchActive, !urls.isEmpty else { return }
+        let images = urls.filter { url in
+            guard url.isFileURL, let type = UTType(filenameExtension: url.pathExtension) else { return false }
+            return type.conforms(to: .image)
+        }
+        guard images.count == urls.count else { statusLabel.stringValue = "Drop image files only."; return }
+        selectPhoto(images[0])
+        selectedBatch = images.count > 1 ? images : []
+        if images.count > 1 {
+            photoField.stringValue = "\(images.count) photos selected"
+            statusLabel.stringValue = "Ready to convert \(images.count) photos using the same settings."
+        }
+    }
+
+    func startBatch() {
+        guard selectedBatch.count > 1 else { return }
+        batchRemaining = selectedBatch
+        batchTotal = batchRemaining.count
+        batchCompleted = 0
+        batchCancelRequested = false
+        batchActive = true
+        // Freeze settings in all existing app windows while the same settings
+        // are applied to every photo. Pivot dialogs are separate new windows.
+        batchLockedWindows = NSApp.windows.map { ($0, $0.ignoresMouseEvents) }
+        for (locked, _) in batchLockedWindows { locked.ignoresMouseEvents = true }
+        batchKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self = self, self.batchActive, let eventWindow = event.window else { return event }
+            return self.batchLockedWindows.contains(where: { $0.0 === eventWindow }) ? nil : event
+        }
+        runNextBatchPhoto()
+    }
+
+    func runNextBatchPhoto() {
+        guard batchActive, !batchRemaining.isEmpty else { return }
+        let photo = batchRemaining.removeFirst()
+        selectPhoto(photo)
+        photoField.stringValue = "Photo \(batchCompleted + 1) of \(batchTotal): \(photo.lastPathComponent)"
+        batchStartedAsync = false
+        runConversion(depthMapOnly: false)
+        if batchActive && !batchStartedAsync {
+            finishBatchPhoto(success: false)
+        }
+    }
+
+    @objc func stopBatchAfterCurrentPhoto() {
+        guard batchActive else { return }
+        batchCancelRequested = true
+        statusLabel.stringValue = "Batch will stop after the current photo."
+    }
+
+    func finishBatchPhoto(success: Bool) {
+        guard batchActive else { return }
+        if !success {
+            let detail = statusLabel.stringValue
+            let remaining = batchRemaining.count
+            batchActive = false
+            batchRemaining.removeAll()
+            for (locked, previous) in batchLockedWindows { locked.ignoresMouseEvents = previous }
+            batchLockedWindows.removeAll()
+            if let monitor = batchKeyMonitor { NSEvent.removeMonitor(monitor); batchKeyMonitor = nil }
+            statusLabel.stringValue = "Batch stopped after \(batchCompleted) of \(batchTotal). \(remaining) not started. \(detail)"
+            return
+        }
+        batchCompleted += 1
+        if batchCancelRequested {
+            let notStarted = batchRemaining.count
+            batchActive = false
+            selectedBatch.removeAll()
+            batchRemaining.removeAll()
+            for (locked, previous) in batchLockedWindows { locked.ignoresMouseEvents = previous }
+            batchLockedWindows.removeAll()
+            if let monitor = batchKeyMonitor { NSEvent.removeMonitor(monitor); batchKeyMonitor = nil }
+            statusLabel.stringValue = "Batch stopped: \(batchCompleted) completed; \(notStarted) not started."
+            if let result = lastOutput { revealButton.isEnabled = true }
+            return
+        }
+        if batchRemaining.isEmpty {
+            batchActive = false
+            selectedBatch.removeAll()
+            for (locked, previous) in batchLockedWindows { locked.ignoresMouseEvents = previous }
+            batchLockedWindows.removeAll()
+            if let monitor = batchKeyMonitor { NSEvent.removeMonitor(monitor); batchKeyMonitor = nil }
+            statusLabel.stringValue = "Batch complete: \(batchCompleted) photos."
+            if let result = lastOutput { revealOutput(result, openImage: true) }
+            InjectZAudioAlerts.shared.playCompletion()
+        } else {
+            statusLabel.stringValue = "Completed \(batchCompleted) of \(batchTotal); starting next photo…"
+            DispatchQueue.main.async { self.runNextBatchPhoto() }
+        }
     }
 
     @objc func openStereoImage() {
+        guard !batchActive else { return }
         let p = NSOpenPanel(); p.allowsMultipleSelection = false; p.allowedContentTypes = [.image]
-        if p.runModal() == .OK, let u = p.url { chooseStereoOrder(u, includePhotoChoice: false) }
+        if p.runModal() == .OK, let u = p.url { selectedBatch.removeAll(); chooseStereoOrder(u, includePhotoChoice: false) }
     }
 
     @objc func openStereoEyes() {
+        guard !batchActive else { return }
         let p = NSOpenPanel(); p.allowsMultipleSelection = true; p.allowedContentTypes = [.image]
         p.message = "Select exactly two images, then identify the left eye."
-        if p.runModal() == .OK { chooseEyeOrder(p.urls) }
+        if p.runModal() == .OK { selectedBatch.removeAll(); chooseEyeOrder(p.urls) }
     }
 
     @objc func convert() {
+        guard !batchActive else { return }
         if let editor = sharpDepthEditor, editor.task.isRunning {
             statusLabel.stringValue = "Finish the editor session first: SHARP menu → Close Editor Session."
             return
         }
-        runConversion(depthMapOnly: false)
+        if selectedBatch.count > 1 { startBatch() }
+        else { runConversion(depthMapOnly: false) }
     }
 
     @objc func generateDepthMap() {
+        guard !batchActive else { return }
         runConversion(depthMapOnly: true)
     }
 
@@ -1421,6 +1532,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             var args = [root.appendingPathComponent("injectz_engine.py").path,
                         photo.path, "--depth", sharpDepth, "--format", format, "--output-dir", outputDir.path]
             if isCustom { args += ["--baseline", depth] }
+            // A stem-only SHARP cache can otherwise reuse another folder's photo.
+            if batchActive { args.append("--rebuild") }
             if keepEyes.state == .on && !existingStereo { args.append("--keep-eyes") }
             if wantsWiggle {
                 let finish = finishingArguments()
@@ -1478,6 +1591,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.makeKeyAndOrderFront(nil)
             return
         }
+        if batchActive { batchStartedAsync = true }
         var pivotTimer: Timer?
         if wantsWiggle && !isIW3 && wiggleMotion.indexOfSelectedItem != 1 {
             let request = outputDir.appendingPathComponent("wiggle-pivot.request")
@@ -1635,14 +1749,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         self.lastOutput = result
                         self.revealButton.isEnabled = true
                         self.statusLabel.stringValue = depthMapOnly ? "Depth map complete — \(result.lastPathComponent)\(completionNote)" : "Created exports — \(result.lastPathComponent)\(completionNote)"
-                        self.revealOutput(result, openImage: true)
-                        InjectZAudioAlerts.shared.playCompletion()
+                        if self.batchActive { self.finishBatchPhoto(success: completionNote.isEmpty) }
+                        else { self.revealOutput(result, openImage: true); InjectZAudioAlerts.shared.playCompletion() }
                     } else {
                         self.statusLabel.stringValue = "Engine finished, but no output image was found."
                         NSRunningApplication.current.activate(options: [])
                         self.window.makeKeyAndOrderFront(nil)
                         let log = home.appendingPathComponent("Desktop/InjectZ Error Log.txt")
                         try? text.write(to: log, atomically: true, encoding: .utf8)
+                        self.finishBatchPhoto(success: false)
                     }
                 } else {
                     self.statusLabel.stringValue = "Conversion failed. See InjectZ Error Log on Desktop."
@@ -1650,6 +1765,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     self.window.makeKeyAndOrderFront(nil)
                     let log = home.appendingPathComponent("Desktop/InjectZ Error Log.txt")
                     try? text.write(to: log, atomically: true, encoding: .utf8)
+                    self.finishBatchPhoto(success: false)
                 }
             }
         }
@@ -1824,6 +1940,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         importTask.standardOutput = logHandle
         convertButton.isEnabled = false
         statusLabel.stringValue = "Importing two working copies into Photos…"
+        if batchActive { batchStartedAsync = true }
         DispatchQueue.global(qos: .userInitiated).async {
             var message = ""
             var succeeded = false
@@ -1861,6 +1978,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         + "\n\nWorking copies and import log: " + work.path
                         + "\n\nCheck the exact new album before retrying; no automatic re-import."
                     alert.runModal()
+                    self.finishBatchPhoto(success: false)
                     return
                 }
                 self.statusLabel.stringValue = "Import script completed; locating exact working album…"
@@ -2307,6 +2425,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func startEmbeddedReframe(album: String, work: URL, source: URL, formats: [String]) {
         var completed = false
         defer {
+            if batchActive { finishBatchPhoto(success: completed) }
             if !completed {
                 NSRunningApplication.current.activate(options: [])
                 window.makeKeyAndOrderFront(nil)
@@ -2410,9 +2529,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     completed = true
                     if !removeCompletedWorkingAlbum(album: album, work: work) {
                         statusLabel.stringValue += " Conversion saved, but Photos cleanup/quit was not confirmed; see RemoveCompletedAlbum.log in the working session."
+                        // Do not begin another Photos session if cleanup was not verified.
+                        if batchActive { completed = false }
                     }
-                    revealOutput(lastOutput!, openImage: true)
-                    InjectZAudioAlerts.shared.playCompletion()
+                    if !batchActive {
+                        revealOutput(lastOutput!, openImage: true)
+                        InjectZAudioAlerts.shared.playCompletion()
+                    }
                 } else {
                     statusLabel.stringValue = "Reframe assembly exited successfully, but its output was not verified."
                 }
@@ -2657,7 +2780,7 @@ final class SharpDepthEditorController: NSObject, NSWindowDelegate, WKNavigation
 
 extension AppDelegate {
     @objc func showSharpDepthEditor() {
-        guard convertButton.isEnabled else {
+        guard convertButton.isEnabled && !batchActive else {
             statusLabel.stringValue = "Wait for the current conversion to finish before editing depth."
             return
         }
