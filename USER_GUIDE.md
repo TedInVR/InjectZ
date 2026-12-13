@@ -71,7 +71,7 @@ For comfortable viewing, reduce depth if the pair is difficult to fuse or causes
 
 The five common stereo-format checkboxes stay on the main screen. Click **Additional Export Options** to expand or collapse the other settings; collapsing it does not clear them. The green window button can expand the app.
 
-- **Left / Right / Left** saves three images across: the first two support parallel free viewing and the last two support cross-eyed viewing.
+- **Left / Right / Left** saves three images across with an automatic black margin around each view, white alignment dots above, and white L/R/L labels below. Fuse the left and center views for parallel viewing (LR) or the center and right views for crossview (RL). The labels may shimmer because each eye sees a different letter. These guides are added after conversion; any selected border or stereo-card frame is included inside the automatic black margins.
 - **Parallel above Crossview** saves the parallel pair above the crossview pair.
 - **Black border** selects a black border around each finished eye. Its percentage is based on the shorter side of the image. **Corners** rounds each finished eye against black. These are finishing operations after conversion.
 - **Save separate left/right images** is available for SHARP and imported stereo images. It exports a separate file for each eye.

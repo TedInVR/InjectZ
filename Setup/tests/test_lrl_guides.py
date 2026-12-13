@@ -1,0 +1,43 @@
+"""Check L/R/L guide geometry and the public export path."""
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+import numpy as np
+from PIL import Image
+
+root = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(root / 'Reframe'))
+from SharedStereoFormats import output_image
+
+left = Image.new('RGB', (1000, 800), (110, 20, 20))
+right = Image.new('RGB', (1000, 800), (20, 20, 110))
+out = output_image(left, right, 'Left_Right_Left')
+margin, chip = 40, 1080
+assert out.size == (chip * 3, 880)
+for i, expected in enumerate(((110, 20, 20), (20, 20, 110), (110, 20, 20))):
+    assert out.getpixel((i * chip + margin, margin)) == expected
+    assert out.getpixel((i * chip + chip // 2, margin // 2)) == (255, 255, 255)
+    assert out.getpixel((i * chip, margin // 2)) == (0, 0, 0)
+centers = []
+for i in range(3):
+    band = np.asarray(out.crop((i * chip, 840, (i + 1) * chip, 880)))
+    xs = np.nonzero(np.any(band != 0, axis=2))[1]
+    assert len(xs) > 0
+    centers.append((xs.min() + xs.max()) / 2 - chip // 2)
+assert centers[0] < -2 and abs(centers[1]) <= 1 and centers[2] > 2, centers
+# Existing formats are untouched.
+assert output_image(left, right, 'Parallel').size == (2000, 800)
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    pair = output_image(left, right, 'Parallel')
+    pair.save(tmp/'source.png')
+    subprocess.run([sys.executable, str(root/'Reframe/SharedStereoFormats.py'), str(tmp/'source.png'),
+        '--output-prefix', str(tmp/'out'), '--depth-token', 'test',
+        '--formats', 'Left_Right_Left', 'Parallel'], check=True)
+    with Image.open(tmp/'out_Left_Right_Left_Depthtest.png') as rendered:
+        assert rendered.size == out.size
+        assert np.array_equal(np.asarray(rendered), np.asarray(out))
+    with Image.open(tmp/'out_Parallel_Depthtest.png') as rendered:
+        assert rendered.size == pair.size
+print('LRL dots, label placement, borders, and export path passed.')

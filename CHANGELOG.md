@@ -1,3 +1,7 @@
+# 0.3.27 — Left / Right / Left viewing guides
+
+- Add black margins, white fusion dots and offset L/R/L eye labels to Left / Right / Left exports.
+
 # 0.3.26 — Batch photo conversion
 
 - Queue multiple dropped or selected photos for sequential conversion with the same settings.

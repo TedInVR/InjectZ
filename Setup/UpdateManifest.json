@@ -1,5 +1,5 @@
 {
-  "version": "0.3.26",
+  "version": "0.3.27",
   "format": 1,
   "files": {
     "App/InjectZ.swift": {
@@ -196,7 +196,7 @@
     },
     "Assets/InjectZ_User_Guide.html": {
       "algorithm": "sha256",
-      "digest": "a0605ddff47ebc4342c17f8e5a6a7bce25480c47f7addc2232831706cabdafe6"
+      "digest": "d6e7ea50950fcf4bc880372c03475c7c08d2c90e3fc21c16bd27a86f22551479"
     },
     "IW3/IW3SettingHelp.json": {
       "algorithm": "git-blob-sha1",
@@ -260,7 +260,7 @@
     },
     "Reframe/SharedStereoFormats.py": {
       "algorithm": "sha256",
-      "digest": "628dbbf6c714940d956da97be17538fbe90890c91992f5fe2cb6a22b3748073f"
+      "digest": "1386aca4aa87496c5c7fa94df25053592668e822024d2538e34d50f2120659e2"
     },
     "Reframe/StereoAssembler.py": {
       "algorithm": "git-blob-sha1",
@@ -328,7 +328,7 @@
     },
     "Setup/UpdateRelease.json": {
       "algorithm": "sha256",
-      "digest": "adabba5feb8b1eb18e6c09e45c0cbe7719812aa4c6a5ce4e3ef92c44c504f2e0"
+      "digest": "11eb1ed637040256e106c51f7644f26955fcc29e415b785f24d6a8aff928c43a"
     },
     "Setup/injectz_update.py": {
       "algorithm": "sha256",
@@ -344,11 +344,11 @@
     },
     "Setup/BUILD_SOURCE.command": {
       "algorithm": "sha256",
-      "digest": "b2e55aa36b4ca95efd33d25cc651f10dfa00075b0f8e8849443d499bf89b1128"
+      "digest": "b78db737f46fcf32d4299c82074af2a91ea8813859812bec589a003ca9512fb2"
     },
     "Setup/AppBundleMetadata.json": {
       "algorithm": "sha256",
-      "digest": "3429c0f76b9342645db207658a98b14e8c1279e66e293c4979649ffeedf61641"
+      "digest": "3915207e19596571d3b0799c3632ef7fc999d465f3c337801388fcd1b7bf8da2"
     }
   }
 }
