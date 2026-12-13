@@ -1,3 +1,8 @@
+# 0.3.30 — Even borders and stacked viewing guides
+
+- Make shared Left / Right / Left borders match the outer borders.
+- Add even black borders and matching labels for both eyes of Parallel above Crossview exports.
+
 # 0.3.29 — Named viewing guides
 
 - Replace L/R/L letters with parallel and crossview captions under the outer views, leaving the middle blank.

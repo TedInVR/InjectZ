@@ -18,52 +18,82 @@ def srgb_to_linear(x):
 def linear_to_srgb(x):
     return np.where(x <= .0031308, x * 12.92, 1.055 * np.maximum(x, 0) ** (1 / 2.4) - .055)
 
+def guide_font(draw, labels, width, guide_height):
+    paths = ('/System/Library/Fonts/Helvetica.ttc', '/System/Library/Fonts/Supplemental/Arial.ttf', 'DejaVuSans.ttf')
+    for size in range(max(6, round(guide_height * .65)), 5, -1):
+        for path in paths:
+            try:
+                font = ImageFont.truetype(path, size)
+                break
+            except OSError:
+                font = None
+        if font is None:
+            break
+        boxes = [draw.textbbox((0, 0), label, font=font) for label in labels]
+        if all(box[2] - box[0] <= width * .9 and box[3] - box[1] <= guide_height * .8 for box in boxes):
+            return font
+    return ImageFont.load_default()
+
+
+def draw_guide_label(draw, text, center, top, guide_height, font):
+    bounds = draw.textbbox((0, 0), text, font=font)
+    x = center - (bounds[0] + bounds[2]) / 2
+    y = top + (guide_height - (bounds[3] - bounds[1])) / 2 - bounds[1]
+    draw.text((round(x), round(y)), text, font=font, fill='black')
+
+
 def left_right_left_with_guides(left, right):
-    """Frame each finished view and add fusion dots and eye labels."""
+    """Frame views with single-width shared borders and fusion guides."""
     if left.size != right.size:
         raise ValueError('Left and right views must have equal dimensions')
     width, height = left.size
     scale = min(width, height)
     border = max(1, round(scale * .02))
     guide_height = max(8, round(scale * .05))
-    chip_width = width + 2 * border
-    chip_height = height + 2 * border + 2 * guide_height
-    out = Image.new('RGB', (chip_width * 3, chip_height), 'white')
+    pitch = width + border
+    out_width = 3 * width + 4 * border
+    out_height = height + 2 * border + 2 * guide_height
+    out = Image.new('RGB', (out_width, out_height), 'white')
     draw = ImageDraw.Draw(out)
     labels = ('L/R PARALLEL VIEW', '', 'R/L CROSSVIEW')
-    paths = ('/System/Library/Fonts/Helvetica.ttc', '/System/Library/Fonts/Supplemental/Arial.ttf', 'DejaVuSans.ttf')
-    # Use a shared size for both labels and leave breathing room on the sides.
-    font = None
-    for size in range(max(6, round(guide_height * .65)), 5, -1):
-        for path in paths:
-            try:
-                candidate = ImageFont.truetype(path, size)
-                break
-            except OSError:
-                candidate = None
-        if candidate is None:
-            break
-        boxes = [draw.textbbox((0, 0), label, font=candidate) for label in (labels[0], labels[2])]
-        if all(box[2] - box[0] <= chip_width * .9 and box[3] - box[1] <= guide_height * .8 for box in boxes):
-            font = candidate
-            break
-    if font is None:
-        font = ImageFont.load_default()
+    font = guide_font(draw, (labels[0], labels[2]), width, guide_height)
     dot_radius = 2 * max(1, round(guide_height * .075))
+    draw.rectangle((0, guide_height, out_width - 1,
+                    guide_height + height + 2 * border - 1), fill='black')
     for i, (eye, label) in enumerate(zip((left, right, left), labels)):
-        x0 = i * chip_width
-        draw.rectangle((x0, guide_height, x0 + chip_width - 1,
-                        guide_height + height + 2 * border - 1), fill='black')
-        out.paste(eye, (x0 + border, guide_height + border))
-        center = x0 + chip_width // 2
+        image_x = border + i * pitch
+        out.paste(eye, (image_x, guide_height + border))
+        center = image_x + width // 2
         dot_y = guide_height // 2
         draw.ellipse((center-dot_radius, dot_y-dot_radius,
                       center+dot_radius, dot_y+dot_radius), fill='black')
         if label:
-            bounds = draw.textbbox((0, 0), label, font=font)
-            text_x = center - (bounds[0] + bounds[2]) / 2
-            text_y = guide_height + height + 2 * border + (guide_height - (bounds[3] - bounds[1])) / 2 - bounds[1]
-            draw.text((round(text_x), round(text_y)), label, font=font, fill='black')
+            draw_guide_label(draw, label, center, guide_height + height + 2 * border,
+                             guide_height, font)
+    return out
+
+
+def parallel_over_crossview_with_guides(left, right):
+    """Create two stereo pairs, each with a shared border and matched labels."""
+    if left.size != right.size:
+        raise ValueError('Left and right views must have equal dimensions')
+    width, height = left.size
+    scale = min(width, height)
+    border = max(1, round(scale * .02))
+    guide_height = max(8, round(scale * .05))
+    out_width = 2 * width + 3 * border
+    row_height = height + 2 * border + guide_height
+    out = Image.new('RGB', (out_width, 2 * row_height), 'white')
+    draw = ImageDraw.Draw(out)
+    labels = ('L/R PARALLEL VIEW', 'R/L CROSSVIEW')
+    font = guide_font(draw, labels, width, guide_height)
+    for row, (eyes, label) in enumerate((((left, right), labels[0]), ((right, left), labels[1]))):
+        y = row * row_height
+        draw.rectangle((0, y, out_width - 1, y + height + 2 * border - 1), fill='black')
+        for i, eye in enumerate(eyes):
+            x = border + i * (width + border)
+            out.paste(eye, (x, y + border))
+            draw_guide_label(draw, label, x + width // 2, y + height + 2 * border, guide_height, font)
     return out
 
 
@@ -73,11 +103,7 @@ def output_image(left, right, fmt):
     if fmt == 'Left_Right_Left':
         return left_right_left_with_guides(left, right)
     if fmt == 'Parallel_Over_Crossview':
-        out = Image.new('RGB', (left.width * 2, left.height * 2))
-        for x, y, eye in ((0, 0, left), (left.width, 0, right),
-                          (0, left.height, right), (left.width, left.height, left)):
-            out.paste(eye, (x, y))
-        return out
+        return parallel_over_crossview_with_guides(left, right)
     if fmt in ('Parallel', 'Crossview'):
         first, second = (left, right) if fmt == 'Parallel' else (right, left)
         out = Image.new('RGB', (left.width * 2, left.height))
