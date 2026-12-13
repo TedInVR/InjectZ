@@ -13,19 +13,28 @@ from SharedStereoFormats import output_image
 left = Image.new('RGB', (1000, 800), (110, 20, 20))
 right = Image.new('RGB', (1000, 800), (20, 20, 110))
 out = output_image(left, right, 'Left_Right_Left')
-margin, chip = 40, 1080
-assert out.size == (chip * 3, 880)
+border, guide, chip = 16, 40, 1032
+assert out.size == (chip * 3, 912)
 for i, expected in enumerate(((110, 20, 20), (20, 20, 110), (110, 20, 20))):
-    assert out.getpixel((i * chip + margin, margin)) == expected
-    assert out.getpixel((i * chip + chip // 2, margin // 2)) == (255, 255, 255)
-    assert out.getpixel((i * chip, margin // 2)) == (0, 0, 0)
+    assert out.getpixel((i * chip + border, guide + border)) == expected
+    assert out.getpixel((i * chip + chip // 2, guide // 2)) == (0, 0, 0)
+    assert out.getpixel((i * chip, guide // 2)) == (255, 255, 255)
+    assert out.getpixel((i * chip, guide + border)) == (0, 0, 0)
 centers = []
+bounds = []
 for i in range(3):
-    band = np.asarray(out.crop((i * chip, 840, (i + 1) * chip, 880)))
-    xs = np.nonzero(np.any(band != 0, axis=2))[1]
+    band = np.asarray(out.crop((i * chip, 872, (i + 1) * chip, 912)))
+    xs = np.nonzero(np.any(band < 128, axis=2))[1]
     assert len(xs) > 0
+    bounds.append((int(xs.min()), int(xs.max())))
     centers.append((xs.min() + xs.max()) / 2 - chip // 2)
 assert centers[0] < -2 and abs(centers[1]) <= 1 and centers[2] > 2, centers
+# Superimpose each neighboring pair at matching image centers as in fusion.
+# L and R must remain separate, with an actual gap, in both viewing modes.
+assert bounds[0][1] + 1 < bounds[1][0], bounds
+assert bounds[1][1] + 1 < bounds[2][0], bounds
+assert out.getpixel((chip // 2 + 6, guide // 2)) == (0, 0, 0)
+assert out.getpixel((chip // 2 + 7, guide // 2)) == (255, 255, 255)
 # Existing formats are untouched.
 assert output_image(left, right, 'Parallel').size == (2000, 800)
 with tempfile.TemporaryDirectory() as tmp:

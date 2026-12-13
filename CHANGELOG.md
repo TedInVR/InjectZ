@@ -1,3 +1,7 @@
+# 0.3.28 — Clearer Left / Right / Left guides
+
+- Enlarge fusion dots, separate fused L/R labels, and add 2% black borders with black guides on white strips.
+
 # 0.3.27 — Left / Right / Left viewing guides
 
 - Add black margins, white fusion dots and offset L/R/L eye labels to Left / Right / Left exports.
