@@ -1,3 +1,7 @@
+# 0.3.29 — Named viewing guides
+
+- Replace L/R/L letters with parallel and crossview captions under the outer views, leaving the middle blank.
+
 # 0.3.28 — Clearer Left / Right / Left guides
 
 - Enlarge fusion dots, separate fused L/R labels, and add 2% black borders with black guides on white strips.

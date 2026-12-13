@@ -4,7 +4,6 @@ Dubois matrices and sRGB transfer follow Eric Dubois (2009),
 https://www.site.uottawa.ca/~edubois/anaglyph/LeastSquaresHowToPhotoshop.pdf
 """
 import argparse
-import math
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps, ImageDraw, ImageFont, ImageColor
@@ -31,28 +30,27 @@ def left_right_left_with_guides(left, right):
     chip_height = height + 2 * border + 2 * guide_height
     out = Image.new('RGB', (chip_width * 3, chip_height), 'white')
     draw = ImageDraw.Draw(out)
-    font_size = max(6, round(guide_height * .65))
+    labels = ('L/R PARALLEL VIEW', '', 'R/L CROSSVIEW')
+    paths = ('/System/Library/Fonts/Helvetica.ttc', '/System/Library/Fonts/Supplemental/Arial.ttf', 'DejaVuSans.ttf')
+    # Use a shared size for both labels and leave breathing room on the sides.
     font = None
-    for path in ('/System/Library/Fonts/Helvetica.ttc', '/System/Library/Fonts/Supplemental/Arial.ttf', 'DejaVuSans.ttf'):
-        try:
-            font = ImageFont.truetype(path, font_size)
+    for size in range(max(6, round(guide_height * .65)), 5, -1):
+        for path in paths:
+            try:
+                candidate = ImageFont.truetype(path, size)
+                break
+            except OSError:
+                candidate = None
+        if candidate is None:
             break
-        except OSError:
-            continue
+        boxes = [draw.textbbox((0, 0), label, font=candidate) for label in (labels[0], labels[2])]
+        if all(box[2] - box[0] <= chip_width * .9 and box[3] - box[1] <= guide_height * .8 for box in boxes):
+            font = candidate
+            break
     if font is None:
         font = ImageFont.load_default()
-    # Centering by ink bounds keeps the relative letter positions stable even
-    # when font bearings differ. R is central; L's straddle it when fused.
-    letter_boxes = [draw.textbbox((0, 0), ch, font=font) for ch in ('L', 'R')]
-    left_width, right_width = (box[2] - box[0] for box in letter_boxes)
-    # Make the visible ink bounds distinct after corresponding views are fused,
-    # with a small space similar to ordinary adjacent letters.
-    gap = max(2, round(font_size * .12))
-    letter_shift = math.ceil((left_width + right_width) / 2 + gap + 1)
     dot_radius = 2 * max(1, round(guide_height * .075))
-    for i, (eye, letter, offset) in enumerate(((left, 'L', -letter_shift),
-                                               (right, 'R', 0),
-                                               (left, 'L', letter_shift))):
+    for i, (eye, label) in enumerate(zip((left, right, left), labels)):
         x0 = i * chip_width
         draw.rectangle((x0, guide_height, x0 + chip_width - 1,
                         guide_height + height + 2 * border - 1), fill='black')
@@ -61,10 +59,11 @@ def left_right_left_with_guides(left, right):
         dot_y = guide_height // 2
         draw.ellipse((center-dot_radius, dot_y-dot_radius,
                       center+dot_radius, dot_y+dot_radius), fill='black')
-        bounds = draw.textbbox((0, 0), letter, font=font)
-        text_x = center + offset - (bounds[0] + bounds[2]) / 2
-        text_y = guide_height + height + 2 * border + (guide_height - (bounds[3] - bounds[1])) / 2 - bounds[1]
-        draw.text((round(text_x), round(text_y)), letter, font=font, fill='black')
+        if label:
+            bounds = draw.textbbox((0, 0), label, font=font)
+            text_x = center - (bounds[0] + bounds[2]) / 2
+            text_y = guide_height + height + 2 * border + (guide_height - (bounds[3] - bounds[1])) / 2 - bounds[1]
+            draw.text((round(text_x), round(text_y)), label, font=font, fill='black')
     return out
 
 
