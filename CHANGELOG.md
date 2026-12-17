@@ -1,3 +1,8 @@
+# 0.3.33 — Framing controls and IW3 video
+
+- Align the stereo export controls and make color border and stereocard frame mutually exclusive.
+- Add a separate IW3 video window with a Max Depth preset and independent named video presets.
+
 # 0.3.32 — Expandable controls and color borders
 
 - Put export, edge-softening and wigglegram settings in separate shaded sections beneath their buttons.

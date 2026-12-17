@@ -71,7 +71,7 @@ the extra stereo formats and framing. With SHARP selected, <strong>Edge Softenin
 <ul>
 <li><strong>L/R/L</strong> adds an automatic 2% black border around each finished view, black fusion dots on a white strip above, and black captions on a white strip below: “L/R PARALLEL VIEW” under the first view and “R/L CROSSVIEW” under the third, with no caption under the center. Fuse left and center for parallel viewing, or center and right for crossview. A caption may shimmer because it is visible to only one eye. Shared black columns between views match the outer border in width. The guides are added after conversion, outside any selected border or stereo-card frame.</li>
 <li><strong>L/R over R/L</strong> saves the parallel pair above the crossview pair with an automatic 2% black border and single-width shared columns. A white strip below each pair labels both eyes identically: “L/R PARALLEL VIEW” above and “R/L CROSSVIEW” below, so the captions merge when viewed in 3D. The labels and border are added after conversion, outside any selected border or stereo-card frame; this layout has no alignment dots.</li>
-<li><strong>Color Border</strong> selects the thickness and color of the border around each finished eye; black is the default. The percentage is based on the shorter side. <strong>Corners</strong> rounds each finished eye against the selected color. These are finishing operations after conversion.</li>
+<li><strong>Color Border</strong> enables the border; it starts unchecked, with 2% thickness and black selected. Choose another color with the color selector. Checking <strong>Stereocard Frame</strong> turns off Color Border, and checking Color Border turns off Stereocard Frame. <strong>Corners</strong> offers Square, Small Rounded, Medium Rounded, Large Rounded and View-Master. Framing is applied after conversion.</li>
 <li><strong>Save separate L/R</strong> is available for
 SHARP and imported stereo images. It exports a separate file for each
 eye.</li>
@@ -107,6 +107,9 @@ Inject Z extracts the <strong>left eye</strong> and builds a new SHARP
 reconstruction from that eye alone. The right eye is still used for
 ordinary stereo exports, but does not help construct the wigglegram,
 whose endpoints may differ from the original pair.</p>
+<h2 id="iw3-video-conversion">IW3 video conversion</h2>
+<p>Select <strong>IW3</strong> as the engine and click <strong>2D → 3D Video…</strong>. It opens an independent IW3 video window using Inject Z’s installed IW3 runtime, with its own video settings and named presets. The first time it opens, <strong>Max Depth</strong> uses Ted’s TVT recipe, including Distill_Any_S, strength 1.9, constant convergence 0.7, mlbw_l2_inpaint, and the matching encoding and processing settings. Depth resolution starts at 384 and can be changed. Use the video window’s Preset field and Save, Load, and Delete buttons to manage video presets independently of photo presets. IW3’s window exposes its full settings and formats including Full SBS, Half SBS, and anaglyph.</p>
+<p>Choose the video and output path in the video window and start there. It runs separately and does not replace a movie in another IW3 window. To free processing power, suspend the other job, leave its window open, and resume it afterward. The first use may need compatible IW3 models. If the installed runtime cannot support a required setting, an error is reported instead of silently substituting one. Video and pause/resume alongside another job require testing on your Mac.</p>
 <h2 id="multi-frame-wigglegrams-and-png-views">Multi-frame wigglegrams
 and PNG views</h2>
 <p>A wigglegram moves through viewpoints. Inject Z can export a normal 2D animation, a parallel side-by-side stereo video, or both, using <strong>SHARP</strong>.</p>
@@ -146,7 +149,7 @@ settings. Window protection can crop the sides of SHARP results,
 sometimes substantially; compare a lower depth setting if needed.</p>
 <h2 id="borders-and-stereo-card-framing">Borders and stereo-card
 framing</h2>
-<p><strong>Color Border</strong> and <strong>Corners</strong> finish the
+<p>Check <strong>Color Border</strong> to use the selected color and thickness; both framing checkboxes start off. <strong>Color Border</strong> and <strong>Corners</strong> finish the
 exported eyes after conversion; they do not change the photo used to
 estimate depth. To use the arched card design, check <strong>Stereocard Frame</strong>, choose its background with the color well, and
 optionally enter a <strong>Title</strong>. This selected card design is

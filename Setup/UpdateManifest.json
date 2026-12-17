@@ -1,10 +1,10 @@
 {
-  "version": "0.3.32",
+  "version": "0.3.33",
   "format": 1,
   "files": {
     "App/InjectZ.swift": {
       "algorithm": "sha256",
-      "digest": "5fbc2070e3c8adcf9ee4f51ec24a1cc322b546d02bf322370d01b4f1d0161aa2"
+      "digest": "14dc9f3a7b4c4739f5d8206399b3d4ae9cce8a12f20a2e3b9facd4f755c0ce91"
     },
     "Assets/AudioAlerts/Inject Z Conversion Complete - usesuno.com.m4a": {
       "algorithm": "git-blob-sha1",
@@ -196,7 +196,7 @@
     },
     "Assets/InjectZ_User_Guide.html": {
       "algorithm": "sha256",
-      "digest": "1d6fae4ccdf1ff2fdae89f179a48e60e014b24b342de64d7617d6f7a5e085b97"
+      "digest": "483f70aba489472093c59183222039e7e02784a7c59532db112836c07b3e8eb3"
     },
     "IW3/IW3SettingHelp.json": {
       "algorithm": "git-blob-sha1",
@@ -328,11 +328,11 @@
     },
     "Setup/UpdateRelease.json": {
       "algorithm": "sha256",
-      "digest": "c27bf0b4aa9599d63b89f12d620fabbe0beb01db8f6e9a1de67d37cd427b30c2"
+      "digest": "548d4f9bffc3cef9787be24e223e94036108fa9bb11cfd5f6d250167feb65049"
     },
     "Setup/injectz_update.py": {
       "algorithm": "sha256",
-      "digest": "1d6873f210bd4777fddbf24a82783d0b930485a1af2c977c24dcdb30c1583a5d"
+      "digest": "ecb5013d578894a17dbdc025cc97a317cebd4a16cc9b014e0f71dd29c56fa05e"
     },
     "SHARP/wiggle_pivot.py": {
       "algorithm": "sha256",
@@ -344,11 +344,19 @@
     },
     "Setup/BUILD_SOURCE.command": {
       "algorithm": "sha256",
-      "digest": "755eaf45b62210a3ceb457ac288aadd491c6dc6b933ff54c4f5242f7ada89ea2"
+      "digest": "eebff0a1738aaab2cb65863868d5db03baf210ccb3081609ddf379abed8b3b1a"
     },
     "Setup/AppBundleMetadata.json": {
       "algorithm": "sha256",
-      "digest": "08d75d766f2fb4c8e85d0a9190366ac3762d9a75273b453c78055429d4b03268"
+      "digest": "67ebcf2c93ac287d75c68fbe57d14d2e6a078c8fbe2d3c3f038f094824394ed4"
+    },
+    "Setup/install_new.py": {
+      "algorithm": "sha256",
+      "digest": "2672b531b5a6faaf55f80def7ec486123433987b9fe525bd67753298b35f45af"
+    },
+    "IW3/video_gui.py": {
+      "algorithm": "sha256",
+      "digest": "dd2455d5bc29523d1f440ec79413a8cb62c79727352f299418e3d48c91ba9bbc"
     }
   }
 }

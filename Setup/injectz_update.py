@@ -152,7 +152,7 @@ def idle(root):
     result=subprocess.run(['/usr/bin/pgrep','-x','InjectZ'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     if result.returncode==0:return False
     commands=run(['/bin/ps','-axo','command=']).stdout.decode(errors='replace')
-    markers=[str(base/p) for base in {root,Path.home()/'InjectZ'} for p in ['injectz_engine.py','injectz_sharp_render.py','Development/SHARPDepthEditor/','Development/IW3/photo_iw3.py','Development/Reframe/']]
+    markers=[str(base/p) for base in {root,Path.home()/'InjectZ'} for p in ['injectz_engine.py','injectz_sharp_render.py','Development/SHARPDepthEditor/','Development/IW3/photo_iw3.py','Development/IW3/video_gui.py','Development/Reframe/']]
     return not any(marker in line for line in commands.splitlines() for marker in markers)
 
 def payload_files(repo,root,job):
@@ -160,7 +160,7 @@ def payload_files(repo,root,job):
     for folder,target in [('SHARP',root),('Reframe',root/'Development/Reframe'),('SHARPDepthEditor',root/'Development/SHARPDepthEditor')]:
         for source in (repo/folder).iterdir():
             if source.is_file() and source.suffix in {'.py','.swift','.applescript','.json','.html','.js'}:files[source]=target/source.name
-    for name,dest in [('photo_iw3.py',root/'Development/IW3/photo_iw3.py'),('create_layered_psd.py',root/'Development/create_layered_psd.py'),('IW3SettingHelp.json',root/'IW3SettingHelp.json')]:files[repo/'IW3'/name]=dest
+    for name,dest in [('photo_iw3.py',root/'Development/IW3/photo_iw3.py'),('video_gui.py',root/'Development/IW3/video_gui.py'),('create_layered_psd.py',root/'Development/create_layered_psd.py'),('IW3SettingHelp.json',root/'IW3SettingHelp.json')]:files[repo/'IW3'/name]=dest
     # IW3Settings.json is local/user configuration and is intentionally retained.
     return files
 

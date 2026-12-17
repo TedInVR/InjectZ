@@ -94,8 +94,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var depthLabel: NSTextField!
     var iw3ModelLabel: NSTextField!
     var iw3ModelPopup: NSPopUpButton!
+    var iw3VideoButton: NSButton!
+    var iw3VideoProcess: Process?
     var formatButtons: [NSButton] = []
     let formatIDs = ["Parallel", "Crossview", "Anaglyph_FullColor", "Anaglyph_HalfColor", "Anaglyph_Dubois", "Left_Right_Left", "Parallel_Over_Crossview"]
+    var borderEnabled: NSButton!
     var borderPopup: NSPopUpButton!
     var borderColor: NSColorWell!
     var cornersPopup: NSPopUpButton!
@@ -130,9 +133,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     func cardColorHex() -> String { colorHex(wiggleCardColor.color) }
     func finishingArguments() -> [String] {
-        let borders = [0, 1, 2, 5, 10]
+        let borders = [1, 2, 5, 10]
         let corners = [0, 2, 5, 10, 20]
-        var result = ["--border-percent", String(borders[max(0, borderPopup.indexOfSelectedItem)]),
+        var result = ["--border-percent", String(borderEnabled.state == .on ? borders[max(0, borderPopup.indexOfSelectedItem)] : 0),
                       "--corner-percent", String(corners[max(0, cornersPopup.indexOfSelectedItem)]), "--border-color", colorHex(borderColor.color)]
         if wiggleCard.state == .on { result += ["--card-color", cardColorHex(), "--card-title", wiggleCardTitle.stringValue] }
         return result
@@ -531,12 +534,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         addLabel("Black border", 30, 234)
         borderPopup = NSPopUpButton(frame: NSRect(x: 145, y: 230, width: 150, height: 30))
-        borderPopup.addItems(withTitles: ["None", "1%", "2%", "5%", "10%"])
+        borderPopup.addItems(withTitles: ["1%", "2%", "5%", "10%"]); borderPopup.selectItem(withTitle: "2%")
         borderPopup.toolTip = "Color border added around each finished eye; percentage of the shorter image side."
         c.addSubview(borderPopup)
         addLabel("Corners", 310, 234, 75)
         cornersPopup = NSPopUpButton(frame: NSRect(x: 385, y: 230, width: 185, height: 30))
-        cornersPopup.addItems(withTitles: ["Square", "Small (2%)", "Medium (5%)", "Large (10%)", "View-Master (20%)"])
+        cornersPopup.addItems(withTitles: ["Square", "Small Rounded (2%)", "Medium Rounded (5%)", "Large Rounded (10%)", "View-Master (20%)"])
         cornersPopup.toolTip = "Rounds each eye against black after conversion."
         c.addSubview(cornersPopup)
 
@@ -638,7 +641,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         wiggleStereoDepth.selectItem(at: 1)
         wiggleStereoDepth.toolTip = "Controls left/right eye separation independently of camera movement."
         inSection(wiggleStereoDepth, 405, 78, 140, 30)
-        wiggleCard = NSButton(checkboxWithTitle: "Stereocard Frame", target: nil, action: nil)
+        wiggleCard = NSButton(checkboxWithTitle: "Stereocard Frame", target: self, action: #selector(cardFrameChanged))
         wiggleCard.toolTip = "Frame all finished stereo exports and wigglegram views after rendering."
         inSection(wiggleCard, 20, 45, 180)
         wiggleCardColor = NSColorWell(frame: .zero)
@@ -660,15 +663,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         presetPopup.frame = NSRect(x: 80, y: 115, width: 185, height: 30)
         savePresetButton.frame = NSRect(x: 270, y: 115, width: 165, height: 30)
         deletePresetButton.frame = NSRect(x: 440, y: 115, width: 100, height: 30)
-        inSection(formatButtons[5], 20, 120, 105)
-        inSection(formatButtons[6], 130, 120, 160)
-        inSection(allowWindowViolations, 300, 120, 260)
+        inSection(formatButtons[5], 8, 120, 70)
+        inSection(formatButtons[6], 78, 120, 128)
+        inSection(allowWindowViolations, 208, 120, 185)
+        inSection(keepEyes, 394, 120, 160)
+        for control in [formatButtons[5], formatButtons[6], allowWindowViolations!, keepEyes!] {
+            control.font = .systemFont(ofSize: 11)
+        }
         let framingLabel = NSTextField(labelWithString: "Framing")
         framingLabel.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
         inSection(framingLabel, 20, 90, 100)
-        inSection(keepEyes, 200, 90, 230)
-        inSection(borderLabel, 20, 60, 100)
-        inSection(borderPopup, 120, 57, 100, 30)
+        borderLabel.removeFromSuperview()
+        borderEnabled = NSButton(checkboxWithTitle: "Color Border", target: self, action: #selector(colorBorderChanged))
+        inSection(borderEnabled, 20, 60, 105)
+        inSection(borderPopup, 125, 57, 95, 30)
         borderColor = NSColorWell(frame: .zero)
         borderColor.color = .black
         borderColor.toolTip = "Color of the border and rounded corners."
@@ -706,6 +714,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         elevatedViews.removeAll { $0 === sharpEdgesButton }
         for view in elevatedViews { view.setFrameOrigin(NSPoint(x: view.frame.origin.x, y: view.frame.origin.y + 110)) }
+        iw3VideoButton = NSButton(title: "2D → 3D Video…", target: self, action: #selector(openIW3Video))
+        iw3VideoButton.frame = NSRect(x: 145, y: 257, width: 210, height: 30)
+        iw3VideoButton.isHidden = true
+        c.addSubview(iw3VideoButton)
+        elevatedViews.append(iw3VideoButton)
         elevatedBaseline = elevatedViews.map { $0.frame.origin }
         ensureSharpEdges()
         additionalSection.isHidden = true
@@ -768,6 +781,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func toggleAdditional() { additionalExpanded.toggle(); updateOptionsLayout() }
     @objc func toggleSharpOptions() { sharpOptionsExpanded.toggle(); updateOptionsLayout() }
 
+    @objc func colorBorderChanged() {
+        if borderEnabled.state == .on { wiggleCard.state = .off }
+    }
+    @objc func cardFrameChanged() {
+        if wiggleCard.state == .on { borderEnabled.state = .off }
+    }
+
     func allPresets() -> [String: [String: Any]] {
         UserDefaults.standard.dictionary(forKey: presetsKey) as? [String: [String: Any]] ?? [:]
     }
@@ -815,7 +835,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "customDepth": customSharpDepth,
             "model": iw3ModelPopup.titleOfSelectedItem ?? "DepthPro",
             "formats": selectedFormats(),
-            "border": borderPopup.indexOfSelectedItem,
+            "border": borderEnabled.state == .on ? borderPopup.indexOfSelectedItem + 1 : 0,
+            "borderEnabled": borderEnabled.state == .on,
+            "borderPercent": borderPopup.titleOfSelectedItem ?? "2%",
             "borderColor": colorHex(borderColor.color),
             "corners": cornersPopup.indexOfSelectedItem,
             "keepEyes": keepEyes.state == .on,
@@ -864,7 +886,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let model = p["model"] as? String, iw3ModelPopup.itemTitles.contains(model) { iw3ModelPopup.selectItem(withTitle: model) }
         let formats = Set(p["formats"] as? [String] ?? [])
         for (button, id) in zip(formatButtons, formatIDs) { button.state = formats.contains(id) ? .on : .off }
-        if let index = p["border"] as? Int, (0..<borderPopup.numberOfItems).contains(index) { borderPopup.selectItem(at: index) }
+        if let percent = p["borderPercent"] as? String, borderPopup.itemTitles.contains(percent) {
+            borderPopup.selectItem(withTitle: percent)
+            borderEnabled.state = (p["borderEnabled"] as? Bool ?? false) ? .on : .off
+        } else {
+            let legacyIndex = p["border"] as? Int ?? 0
+            if (1...borderPopup.numberOfItems).contains(legacyIndex) { borderPopup.selectItem(at: legacyIndex - 1) }
+            else { borderPopup.selectItem(withTitle: "2%") }
+            borderEnabled.state = legacyIndex > 0 ? .on : .off
+        }
         if let hex = p["borderColor"] as? String, hex.hasPrefix("#"), hex.count == 7, let value = Int(hex.dropFirst(), radix: 16) {
             borderColor.color = NSColor(srgbRed: CGFloat((value >> 16) & 255) / 255, green: CGFloat((value >> 8) & 255) / 255, blue: CGFloat(value & 255) / 255, alpha: 1)
         } else { borderColor.color = .black }
@@ -895,6 +925,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let zoom = p["wiggleZoomStrength"] as? Int ?? 0
         wiggleZoomStrength.selectItem(at: (0..<wiggleZoomStrength.numberOfItems).contains(zoom) ? zoom : 0)
         wiggleCard.state = (p["wiggleCard"] as? Bool ?? false) ? .on : .off
+        if wiggleCard.state == .on { borderEnabled.state = .off }
         wiggleCardTitle.stringValue = p["wiggleCardTitle"] as? String ?? ""
         if let hex = p["wiggleCardColor"] as? String, hex.hasPrefix("#"), hex.count == 7,
            let value = Int(hex.dropFirst(), radix: 16) {
@@ -990,6 +1021,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         iw3ModelLabel.isHidden = !iw3
         iw3ModelPopup.isHidden = !iw3
         advancedButton.isHidden = !iw3
+        iw3VideoButton.isHidden = !iw3
         let isSharp = enginePopup.indexOfSelectedItem == 0
         if !isSharp { sharpOptionsExpanded = false; edgeExpanded = false }
         updateOptionsLayout()
@@ -1002,6 +1034,64 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             statusLabel.stringValue = "Apple Reframe uses the dedicated Photos working library."
         } else {
             statusLabel.stringValue = "Ready"
+        }
+    }
+
+    @objc func openIW3Video() {
+        if let process = iw3VideoProcess, process.isRunning {
+            statusLabel.stringValue = "The IW3 video window is already open."
+            return
+        }
+        let base = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("InjectZ/Development/IW3")
+        let python = base.appendingPathComponent("python/bin/python")
+        let source = base.appendingPathComponent("nunif")
+        let launcher = base.appendingPathComponent("video_gui.py")
+        guard FileManager.default.isExecutableFile(atPath: python.path),
+              FileManager.default.fileExists(atPath: launcher.path),
+              FileManager.default.fileExists(atPath: source.appendingPathComponent("iw3/gui.py").path) else {
+            statusLabel.stringValue = "IW3 video runtime is missing. Run Inject Z setup."
+            return
+        }
+        let logDir = base.appendingPathComponent("VideoSettings")
+        do {
+            try FileManager.default.createDirectory(at: logDir, withIntermediateDirectories: true)
+            let logURL = logDir.appendingPathComponent("startup.log")
+            FileManager.default.createFile(atPath: logURL.path, contents: nil)
+            let log = try FileHandle(forWritingTo: logURL)
+            try log.truncate(atOffset: 0)
+            let task = Process()
+            task.executableURL = python
+            task.currentDirectoryURL = source
+            task.arguments = [launcher.path]
+            var env = ProcessInfo.processInfo.environment
+            env["PYTHONPATH"] = source.path + ":" + (env["PYTHONPATH"] ?? "")
+            env["PYTHONDONTWRITEBYTECODE"] = "1"
+            env["PYTHONUNBUFFERED"] = "1"
+            env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + (env["PATH"] ?? "/usr/bin:/bin")
+            env["TORCH_HOME"] = base.appendingPathComponent("Cache/torch").path
+            env["HF_HOME"] = base.appendingPathComponent("Cache/huggingface").path
+            task.environment = env
+            task.standardOutput = log
+            task.standardError = log
+            task.terminationHandler = { [weak self] finished in
+                try? log.close()
+                DispatchQueue.main.async {
+                    self?.iw3VideoProcess = nil
+                    if finished.terminationStatus != 0 {
+                        let detail = (try? String(contentsOf: logURL, encoding: .utf8)) ?? ""
+                        let alert = NSAlert()
+                        alert.messageText = "Could not run IW3 video conversion"
+                        alert.informativeText = "The installed IW3 version or its models may need attention. The running movie was not changed.\n\n" + String(detail.suffix(1800))
+                        alert.addButton(withTitle: "OK")
+                        alert.runModal()
+                    }
+                }
+            }
+            try task.run()
+            iw3VideoProcess = task
+            statusLabel.stringValue = "IW3 video window opened. Suspend your other job if needed."
+        } catch {
+            statusLabel.stringValue = "Could not start IW3 video: \(error.localizedDescription)"
         }
     }
 

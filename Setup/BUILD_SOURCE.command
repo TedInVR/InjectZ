@@ -10,7 +10,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$stage/Development/Ref
 cp "$repo/App/InjectZ.swift" "$stage/InjectZ.swift"
 cp "$repo/SHARP/"*.py "$stage/"
 for file in "$repo/Reframe/"*; do [[ ! -f "$file" ]] || cp "$file" "$stage/Development/Reframe/"; done
-cp "$repo/IW3/photo_iw3.py" "$stage/Development/IW3/"
+cp "$repo/IW3/photo_iw3.py" "$repo/IW3/video_gui.py" "$stage/Development/IW3/"
 cp "$repo/IW3/create_layered_psd.py" "$stage/Development/"
 cp "$repo/IW3/IW3Settings.json" "$repo/IW3/IW3SettingHelp.json" "$stage/"
 cp "$repo/Assets/InjectZ.icns" "$repo/Assets/InjectZHeader.png" "$app/Contents/Resources/"
@@ -31,8 +31,8 @@ cp "$repo/Setup/injectz_update.py" "$stage/Development/Updater/"
 <key>CFBundleDisplayName</key><string>Inject Z</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>InjectZ</string>
-<key>CFBundleShortVersionString</key><string>0.3.32</string>
-<key>CFBundleVersion</key><string>0.3.32</string>
+<key>CFBundleShortVersionString</key><string>0.3.33</string>
+<key>CFBundleVersion</key><string>0.3.33</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSAppleEventsUsageDescription</key><string>Inject Z controls Photos to create and export stereo working images.</string>

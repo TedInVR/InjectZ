@@ -29,7 +29,8 @@ def copy_sources(repo, root):
             shutil.copy2(file, reframe / file.name)
     iw3 = root / 'Development/IW3'
     iw3.mkdir()
-    shutil.copy2(repo / 'IW3/photo_iw3.py', iw3 / 'photo_iw3.py')
+    for name in ('photo_iw3.py', 'video_gui.py'):
+        shutil.copy2(repo / 'IW3' / name, iw3 / name)
     shutil.copy2(repo / 'IW3/create_layered_psd.py', root / 'Development/create_layered_psd.py')
     for name in ('IW3Settings.json', 'IW3SettingHelp.json'):
         shutil.copy2(repo / 'IW3' / name, root / name)
