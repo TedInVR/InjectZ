@@ -2039,7 +2039,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                 // Export only the layered PSD beside the source photograph.
                                 let helper = root.appendingPathComponent("Development/create_layered_psd.py")
                                 if fm.fileExists(atPath: helper.path) {
-                                    let psd = unusedDestination("\(stem)_InjectZ_IW3_EditableDepth_Depth\(depth)", "psd")
+                                    let psd = unusedDestination("\(stem)_InjectZ_IW3_Depth Map", "psd")
                                     let makePSD = Process()
                                     makePSD.executableURL = root.appendingPathComponent("Development/IW3/python/bin/python")
                                     makePSD.arguments = [helper.path, photo.path, depthFile.path, psd.path]

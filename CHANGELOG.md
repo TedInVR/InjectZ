@@ -1,3 +1,7 @@
+# 0.3.35 — Clear depth map filenames
+
+- Name IW3 layered depth-map exports “Depth Map” without an unrelated stereo strength value.
+
 # 0.3.34 — IW3 photo model installation
 
 - Check IW3 photo-model availability, dim missing and unavailable models, and offer staged installation when selected.
