@@ -69,12 +69,12 @@ For comfortable viewing, reduce depth if the pair is difficult to fuse or causes
 
 ## Additional Export Options
 
-The five common stereo-format checkboxes stay on the main screen. Click **Additional Export Options** to expand or collapse the other settings; collapsing it does not clear them. The green window button can expand the app.
+The five common stereo-format checkboxes stay on the main screen. Click **Additional Export Options** for the extra stereo formats and framing. When SHARP is selected, **Additional SHARP Options** groups edge softening and wigglegram controls. Collapsing a section does not clear its settings. **Presets** remain visible on the main screen and apply to the whole app. The green window button can expand the app.
 
-- **Left / Right / Left** saves three images across with an automatic 2% black border around each view, with black alignment dots on a white strip above and black captions on a white strip below: “L/R PARALLEL VIEW” under the first view and “R/L CROSSVIEW” under the third, with no caption under the center. Fuse the left and center views for parallel viewing or the center and right views for crossview. Each caption may shimmer because it is visible to only one eye. The shared black columns between views are the same width as the outer border. These guides are added after conversion; any selected border or stereo-card frame is included inside the automatic black margins.
-- **Parallel above Crossview** saves the parallel pair above the crossview pair, with an automatic 2% black border and single-width shared columns. A white strip below each pair labels both eyes identically: “L/R PARALLEL VIEW” above and “R/L CROSSVIEW” below, so the captions merge when the pair is fused. The labels and border are added after conversion, outside any selected border or stereo-card frame; this layout has no alignment dots.
+- **L / R / L** saves three images across with an automatic 2% black border around each view, with black alignment dots on a white strip above and black captions on a white strip below: “L/R PARALLEL VIEW” under the first view and “R/L CROSSVIEW” under the third, with no caption under the center. Fuse the left and center views for parallel viewing or the center and right views for crossview. Each caption may shimmer because it is visible to only one eye. The shared black columns between views are the same width as the outer border. These guides are added after conversion; any selected border or stereo-card frame is included inside the automatic black margins.
+- **L / R over R / L** saves the parallel pair above the crossview pair, with an automatic 2% black border and single-width shared columns. A white strip below each pair labels both eyes identically: “L/R PARALLEL VIEW” above and “R/L CROSSVIEW” below, so the captions merge when the pair is fused. The labels and border are added after conversion, outside any selected border or stereo-card frame; this layout has no alignment dots.
 - **Black border** selects a black border around each finished eye. Its percentage is based on the shorter side of the image. **Corners** rounds each finished eye against black. These are finishing operations after conversion.
-- **Save separate left/right images** is available for SHARP and imported stereo images. It exports a separate file for each eye.
+- **Save separate L / R** is available for SHARP and imported stereo images. It exports a separate file for each eye.
 - **Allow window violations** turns off automatic window protection when checked. Leave it unchecked unless you deliberately want to compare or allow an object to cross the window.
 
 ## Open an existing stereo image
@@ -83,7 +83,7 @@ You can reformat an existing stereo pair without making a new 2D-to-3D conversio
 
 1. Choose **File → Open Stereo Image…** and select **Parallel (Left / Right)** or **Crossview (Right / Left)** in the arrangement dialog. A single image dropped onto the app is loaded as a 2D photo.
 2. To use two separate eye files, choose **File → Open Left and Right Images…** and select exactly two images. Dragging two or more ordinary photos loads a conversion batch. The dialog shows their filenames; choose which is the left eye.
-3. Select one or more output formats, optional framing, and, if desired, **Save separate left/right images**. Click **Convert**. Inject Z uses the imported eyes for still-image outputs rather than generating a replacement pair.
+3. Select one or more output formats, optional framing, and, if desired, **Save separate L / R**. Click **Convert**. Inject Z uses the imported eyes for still-image outputs rather than generating a replacement pair.
 
 Use full-width side-by-side images, with equal-sized left and right halves and an even total width. Separate eye images must have the same pixel dimensions. The app does not automatically identify the eye order or correct a squeezed half-width side-by-side image; expand it to full-width first. Existing stereo inputs are not automatically aligned or cropped. Originals are kept intact.
 
@@ -93,8 +93,8 @@ To make a SHARP wigglegram or view sequence from an existing pair, select **SHAR
 
 A wigglegram moves through a series of viewpoints. Inject Z can export a normal 2D animation, a parallel side-by-side stereo video, or both. These options use **SHARP**.
 
-1. Select a photo or open an existing stereo pair, select **SHARP**, and choose a depth setting. Open **Additional Export Options**.
-2. Check **Multi-frame wigglegram (SHARP)** for an MP4. Choose **Middle frames** and the playback speed in frames per second, including 6 fps for slower playback. Lower frame rates may appear less smooth. More middle frames provide more viewpoints; at the same playback speed, they also make each back-and-forth cycle longer. The MP4 contains five cycles.
+1. Select a photo or open an existing stereo pair, select **SHARP**, and choose a depth setting. Open **Additional SHARP Options**.
+2. Check **SHARP Multi-Frame Wigglegram** for an MP4. Choose **Middle frames** and the playback speed in frames per second, including 6 fps for slower playback. Lower frame rates may appear less smooth. More middle frames provide more viewpoints; at the same playback speed, they also make each back-and-forth cycle longer. The MP4 contains five cycles.
 3. Optionally check **Export all views as PNGs**. The PNGs can be exported on their own or together with the MP4. Click **Convert**. Results are saved beside the source image; the PNGs go in their own numbered folder.
 
 **Side to Side:** After SHARP builds the scene, a pivot preview appears. Click the person or object you want to keep approximately steady and choose **Use Selected Point**, or choose **Use Automatic**. Selected-pivot animation retains the original frame dimensions rather than cropping for overlap. This can expose incomplete or blurry edges, especially with high depth settings. The pivot does not change still stereo exports.
@@ -124,8 +124,8 @@ The card applies to selected still formats, separate-eye exports, wigglegrams an
 ## Save and recall presets
 
 1. Set the engine, depth, output formats and other options as desired.
-2. Open **Additional Export Options**, click **Save as a Preset…**, enter a name and click **Save**. Reusing a name asks before replacing the saved settings.
-3. Choose a saved name from the **Preset** menu to restore its settings. **Delete…** removes the chosen preset after confirmation.
+2. Click **Save as a Preset…** on the main screen, enter a name and click **Save**. Reusing a name asks before replacing the saved settings.
+3. Choose a saved name from the **Presets** menu to restore its settings. **Delete…** removes the chosen preset after confirmation.
 
 Presets include the selected engine and its settings, formats, separate eyes, window option, SHARP edge softening, advanced IW3 choices, framing, wigglegram, PNG views and their settings. They do not include the selected photo. Saved presets remain available between launches; selecting one does not start a conversion.
 
@@ -170,7 +170,7 @@ Check **Allow window violations** only when you intentionally want to disable th
 This optional feature softens a narrow band around sufficiently large depth discontinuities. It does not apply a general blur to the whole photograph and does not simply blur every visible color edge.
 
 1. Select **SHARP (Gaussian splats)**.
-2. Click **SHARP Edge Softening…**.
+2. Open **Additional SHARP Options** and click **SHARP Edge Softening…**.
 3. Check **Soften depth edges**.
 4. Start with **Radius: 2 pixels** and **Strength: 35%**.
 5. Close the panel and convert. Compare with a conversion made with softening off.

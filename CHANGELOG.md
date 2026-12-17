@@ -1,3 +1,8 @@
+# 0.3.31 — Clearer engine options
+
+- Group SHARP animation and edge softening separately, hide them for other engines, and keep application presets visible.
+- Simplify the additional export labels.
+
 # 0.3.30 — Even borders and stacked viewing guides
 
 - Make shared Left / Right / Left borders match the outer borders.

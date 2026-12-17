@@ -112,6 +112,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var wiggleCardTitle: NSTextField!
     var additionalSection: NSView!
     var additionalToggle: NSButton!
+    var sharpOptionsToggle: NSButton!
+    var sharpOptionsSection: NSView!
+    var sharpOptionsExpanded = false
     var elevatedViews: [NSView] = []
     var additionalExpanded = false
     let presetsKey = "InjectZConversionPresetsV1"
@@ -475,7 +478,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sharpEdgesButton.frame = NSRect(x: 380, y: 147, width: 205, height: 30)
         c.addSubview(sharpEdgesButton)
 
-        keepEyes = NSButton(checkboxWithTitle: "Save separate left/right images", target: nil, action: nil)
+        keepEyes = NSButton(checkboxWithTitle: "Save separate L / R", target: nil, action: nil)
         keepEyes.frame = NSRect(x: 145, y: 151, width: 225, height: 24)
         c.addSubview(keepEyes)
 
@@ -515,7 +518,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for view in c.subviews where view.frame.origin.y >= 180 {
             view.setFrameOrigin(NSPoint(x: view.frame.origin.x, y: view.frame.origin.y + 110))
         }
-        for (index, title) in ["Left / Right / Left", "Parallel above Crossview"].enumerated() {
+        for (index, title) in ["L / R / L", "L / R over R / L"].enumerated() {
             let button = NSButton(checkboxWithTitle: title, target: nil, action: nil)
             button.frame = NSRect(x: index == 0 ? 145 : 355, y: 272, width: 220, height: 24)
             c.addSubview(button)
@@ -582,7 +585,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let cornerLabel = NSTextField(labelWithString: "Corners")
         inSection(cornerLabel, 260, 112, 70)
         inSection(cornersPopup, 330, 109, 215, 30)
-        wiggleOption = NSButton(checkboxWithTitle: "Multi-frame wigglegram (SHARP)", target: nil, action: nil)
+        wiggleOption = NSButton(checkboxWithTitle: "SHARP Multi-Frame Wigglegram", target: nil, action: nil)
         wiggleOption.toolTip = "For an imported stereo pair SHARP reconstructs the left eye; the wigglegram does not use the right eye."
         inSection(wiggleOption, 20, 78, 270)
         let framesLabel = NSTextField(labelWithString: "Middle frames")
@@ -642,31 +645,93 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         wiggleCardTitle = NSTextField(frame: .zero)
         wiggleCardTitle.placeholderString = "Optional caption"
         inSection(wiggleCardTitle, 305, 42, 250, 26)
+        // The card frame applies to still exports as well as animation, so it stays
+        // with the general export controls. Presets apply to the whole app.
+        for view in [presetLabel, presetPopup!, savePresetButton, deletePresetButton] {
+            view.removeFromSuperview(); c.addSubview(view)
+        }
+        presetLabel.stringValue = "Presets"
+        presetLabel.frame = NSRect(x: 20, y: 119, width: 65, height: 24)
+        presetPopup.frame = NSRect(x: 80, y: 115, width: 185, height: 30)
+        savePresetButton.frame = NSRect(x: 270, y: 115, width: 165, height: 30)
+        deletePresetButton.frame = NSRect(x: 440, y: 115, width: 100, height: 30)
+        inSection(formatButtons[5], 20, 120, 190)
+        inSection(formatButtons[6], 220, 120, 230)
+        inSection(keepEyes, 20, 90, 250)
+        inSection(allowWindowViolations, 290, 90, 260)
+        inSection(borderLabel, 20, 60, 100)
+        inSection(borderPopup, 120, 57, 125, 30)
+        inSection(cornerLabel, 260, 60, 70)
+        inSection(cornersPopup, 330, 57, 215, 30)
+        inSection(wiggleCard, 20, 20, 180)
+        inSection(wiggleCardColor, 202, 16, 48, 30)
+        inSection(titleLabel, 260, 20, 45)
+        inSection(wiggleCardTitle, 305, 17, 250, 26)
+        additionalSection.frame = NSRect(x: 0, y: 180, width: 600, height: 150)
+        sharpOptionsSection = NSView(frame: NSRect(x: 0, y: 210, width: 600, height: 160))
+        c.addSubview(sharpOptionsSection)
+        func inSharp(_ view: NSView, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat = 25) {
+            view.removeFromSuperview(); view.frame = NSRect(x: x, y: y, width: w, height: h)
+            sharpOptionsSection.addSubview(view)
+        }
+        inSharp(sharpEdgesButton, 20, 125, 205, 30)
+        inSharp(wiggleOption, 20, 94, 260)
+        inSharp(framesLabel, 290, 94, 100)
+        inSharp(wiggleFrames, 390, 90, 62, 30)
+        inSharp(wiggleFPS, 455, 90, 100, 30)
+        inSharp(motionLabel, 20, 58, 55)
+        inSharp(wiggleMotion, 75, 54, 190, 30)
+        inSharp(zoomLabel, 275, 58, 110)
+        inSharp(wiggleZoomStrength, 390, 54, 155, 30)
+        inSharp(wiggleViews, 20, 22, 260)
+        inSharp(wiggleStereo, 285, 22, 115)
+        inSharp(wiggleStereoDepth, 405, 18, 140, 30)
+        sharpOptionsSection.isHidden = true
+        elevatedViews.removeAll { $0 === sharpEdgesButton }
+        for view in elevatedViews { view.setFrameOrigin(NSPoint(x: view.frame.origin.x, y: view.frame.origin.y + 70)) }
         additionalSection.isHidden = true
         additionalToggle = NSButton(title: "▸ Additional Export Options", target: self, action: #selector(toggleAdditional))
-        additionalToggle.frame = NSRect(x: 25, y: 121, width: 245, height: 27)
+        additionalToggle.frame = NSRect(x: 25, y: 150, width: 245, height: 27)
         additionalToggle.bezelStyle = .recessed
         c.addSubview(additionalToggle)
-        elevatedViews.append(additionalToggle)
-        window.contentMinSize = NSSize(width: 600, height: 470)
-        window.setContentSize(NSSize(width: 600, height: 470))
+        sharpOptionsToggle = NSButton(title: "▸ Additional SHARP Options", target: self, action: #selector(toggleSharpOptions))
+        sharpOptionsToggle.frame = NSRect(x: 25, y: 180, width: 245, height: 27)
+        sharpOptionsToggle.bezelStyle = .recessed
+        c.addSubview(sharpOptionsToggle)
+        window.contentMinSize = NSSize(width: 600, height: 540)
+        window.setContentSize(NSSize(width: 600, height: 540))
         window.center()
 
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    @objc func toggleAdditional() {
-        let delta: CGFloat = additionalExpanded ? -290 : 290
-        additionalExpanded.toggle()
-        for view in elevatedViews { view.setFrameOrigin(NSPoint(x: view.frame.origin.x, y: view.frame.origin.y + delta)) }
-        additionalSection.isHidden = !additionalExpanded
-        additionalToggle.title = additionalExpanded ? "▾ Additional Export Options" : "▸ Additional Export Options"
-        if !additionalExpanded { window.contentMinSize = NSSize(width: 600, height: 470) }
+    func resizeOptions(by delta: CGFloat) {
+        guard delta != 0 else { return }
+        for view in elevatedViews {
+            view.setFrameOrigin(NSPoint(x: view.frame.origin.x, y: view.frame.origin.y + delta))
+        }
         var frame = window.frame
         frame.origin.y -= delta; frame.size.height += delta
+        window.contentMinSize = NSSize(width: 600, height: 540)
         window.setFrame(frame, display: true, animate: true)
-        if additionalExpanded { window.contentMinSize = NSSize(width: 600, height: 760) }
+    }
+
+    @objc func toggleAdditional() {
+        additionalExpanded.toggle()
+        let delta: CGFloat = additionalExpanded ? 150 : -150
+        additionalSection.isHidden = !additionalExpanded
+        additionalToggle.title = additionalExpanded ? "▾ Additional Export Options" : "▸ Additional Export Options"
+        sharpOptionsToggle.setFrameOrigin(NSPoint(x: 25, y: sharpOptionsToggle.frame.origin.y + delta))
+        sharpOptionsSection.setFrameOrigin(NSPoint(x: 0, y: sharpOptionsSection.frame.origin.y + delta))
+        resizeOptions(by: delta)
+    }
+
+    @objc func toggleSharpOptions() {
+        sharpOptionsExpanded.toggle()
+        sharpOptionsSection.isHidden = !sharpOptionsExpanded
+        sharpOptionsToggle.title = sharpOptionsExpanded ? "▾ Additional SHARP Options" : "▸ Additional SHARP Options"
+        resizeOptions(by: sharpOptionsExpanded ? 160 : -160)
     }
 
     func allPresets() -> [String: [String: Any]] {
@@ -887,7 +952,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         iw3ModelLabel.isHidden = !iw3
         iw3ModelPopup.isHidden = !iw3
         advancedButton.isHidden = !iw3
-        sharpEdgesButton.isHidden = enginePopup.indexOfSelectedItem != 0
+        let isSharp = enginePopup.indexOfSelectedItem == 0
+        if !isSharp && sharpOptionsExpanded { toggleSharpOptions() }
+        sharpOptionsToggle.isHidden = !isSharp
         depthMapButton.isEnabled = iw3
         keepEyes.isEnabled = stereoInputFormat != nil || !iw3
         keepEyes.isHidden = stereoInputFormat == nil && (iw3 || enginePopup.indexOfSelectedItem == 2)
@@ -1411,9 +1478,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         let formats = selectedFormats() + (stereoInputFormat == nil && enginePopup.indexOfSelectedItem == 0 && keepEyes.state == .on ? ["LeftEye", "RightEye"] : [])
-        let wantsAnimation = wiggleOption.state == .on && !depthMapOnly
-        let wantsViews = wiggleViews.state == .on && !depthMapOnly
-        let wantsStereoAnimation = wiggleStereo.state == .on && !depthMapOnly
+        let wantsAnimation = enginePopup.indexOfSelectedItem == 0 && wiggleOption.state == .on && !depthMapOnly
+        let wantsViews = enginePopup.indexOfSelectedItem == 0 && wiggleViews.state == .on && !depthMapOnly
+        let wantsStereoAnimation = enginePopup.indexOfSelectedItem == 0 && wiggleStereo.state == .on && !depthMapOnly
         let wantsWiggle = wantsAnimation || wantsViews || wantsStereoAnimation
         var workingPhoto = originalPhoto
         var importedOutputs: [URL] = []
