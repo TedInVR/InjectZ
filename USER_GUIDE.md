@@ -201,7 +201,7 @@ The advanced IW3 panel does not add general video conversion to Inject Z. SHARP 
 ## Additional controls
 
 - **Save separate left/right images:** In Additional Export Options, save separate eye images for SHARP or an imported stereo pair.
-- **Generate Depth Map:** Currently available through IW3. The GUI exports a layered PSD named with **Depth Map** beside the source when the PSD helper succeeds. It contains a 16-bit depth-map layer above the original photograph. The native depth data also stays in its internal run folder; the stereo 3D strength is not part of the depth-map filename. This button does not itself generate the normal stereo output. SHARP and Reframe do not provide this export through the current GUI.
+- **Generate Depth Map:** Currently available through IW3. The GUI exports a layered PSD named with **Depth Map** beside the source when the PSD helper succeeds. It contains a 16-bit depth-map layer above the original photograph. The filename includes the IW3 depth model used, for example `Photo_InjectZ_IW3_Any_V2_L_Depth Map.psd`. The native depth data also stays in its internal run folder; the stereo 3D strength is not part of the depth-map filename. This button does not itself generate the normal stereo output. SHARP and Reframe do not provide this export through the current GUI.
 - **Show Result in Finder:** Reveals the last recorded result in Finder if you closed its preview or want to locate it again.
 - **Resume Reframe…:** A recovery control for an interrupted run. Select the same original photo, then choose the existing run folder requested by the dialog. Use it only when you know which run you are recovering; do not guess among working folders.
 

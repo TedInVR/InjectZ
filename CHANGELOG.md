@@ -1,3 +1,7 @@
+# 0.3.36 — Identify depth models in exports
+
+- Include the IW3 model used in layered depth-map filenames.
+
 # 0.3.35 — Clear depth map filenames
 
 - Name IW3 layered depth-map exports “Depth Map” without an unrelated stereo strength value.

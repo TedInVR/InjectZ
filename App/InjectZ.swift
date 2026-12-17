@@ -1997,6 +1997,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
+        // Use the final command line, including any advanced override, for the filename.
+        let iw3Arguments = task.arguments ?? []
+        var actualIW3Model = "DepthPro"
+        for (index, argument) in iw3Arguments.enumerated() {
+            if argument == "--depth-model", index + 1 < iw3Arguments.count {
+                actualIW3Model = iw3Arguments[index + 1]
+            } else if argument.hasPrefix("--depth-model=") {
+                actualIW3Model = String(argument.dropFirst("--depth-model=".count))
+            }
+        }
+        let filenameModel = actualIW3Model.replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: ":", with: "_")
         DispatchQueue.global(qos: .userInitiated).async {
             task.waitUntilExit()
             if existingStereo {
@@ -2039,7 +2050,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                 // Export only the layered PSD beside the source photograph.
                                 let helper = root.appendingPathComponent("Development/create_layered_psd.py")
                                 if fm.fileExists(atPath: helper.path) {
-                                    let psd = unusedDestination("\(stem)_InjectZ_IW3_Depth Map", "psd")
+                                    let psd = unusedDestination("\(stem)_InjectZ_IW3_\(filenameModel)_Depth Map", "psd")
                                     let makePSD = Process()
                                     makePSD.executableURL = root.appendingPathComponent("Development/IW3/python/bin/python")
                                     makePSD.arguments = [helper.path, photo.path, depthFile.path, psd.path]
