@@ -1,10 +1,10 @@
 {
-  "version": "0.3.31",
+  "version": "0.3.32",
   "format": 1,
   "files": {
     "App/InjectZ.swift": {
       "algorithm": "sha256",
-      "digest": "73d116f8e0627986b5db7456c5e486477aea385425b0a29edbe46d8315d38f84"
+      "digest": "5fbc2070e3c8adcf9ee4f51ec24a1cc322b546d02bf322370d01b4f1d0161aa2"
     },
     "Assets/AudioAlerts/Inject Z Conversion Complete - usesuno.com.m4a": {
       "algorithm": "git-blob-sha1",
@@ -196,7 +196,7 @@
     },
     "Assets/InjectZ_User_Guide.html": {
       "algorithm": "sha256",
-      "digest": "68579ccef78cef758d6bc47963d0d55cadd0e81098d51f7df71d83cc16175352"
+      "digest": "1d6fae4ccdf1ff2fdae89f179a48e60e014b24b342de64d7617d6f7a5e085b97"
     },
     "IW3/IW3SettingHelp.json": {
       "algorithm": "git-blob-sha1",
@@ -232,7 +232,7 @@
     },
     "Reframe/FinishSingleRight.py": {
       "algorithm": "sha256",
-      "digest": "a6211a0891eeb890be7a566138fb7ae1ede77ae0f2fd0671466ea2fa730d7876"
+      "digest": "406372c3f72da6d3957ecb35fc3eb894e8ed87f4f560924b113298e9c7683418"
     },
     "Reframe/ImportWorkingCopies.applescript": {
       "algorithm": "git-blob-sha1",
@@ -260,7 +260,7 @@
     },
     "Reframe/SharedStereoFormats.py": {
       "algorithm": "sha256",
-      "digest": "6660daef7661ddf369151f8e7898c07d56b4bbf74b15df246248a31f91e7a592"
+      "digest": "4cbf3f0c0b583dda9f361fb7ecd03fb30326d959ac1ab00c3e557b8e30a56768"
     },
     "Reframe/StereoAssembler.py": {
       "algorithm": "git-blob-sha1",
@@ -276,11 +276,11 @@
     },
     "SHARP/injectz_engine.py": {
       "algorithm": "sha256",
-      "digest": "22b07ae4010436077ab6f68e989a5b937819fb038c7132fd1a6f79141e545391"
+      "digest": "6d2d2c22836bc8338cf3a2d66848b30efefa7dddb82c486e684c6f73d46943b5"
     },
     "SHARP/injectz_sharp_render.py": {
       "algorithm": "sha256",
-      "digest": "14079d9ff39d13850388eb1576bb155d7d0c3b6e00758e6302e9b57e13fb4979"
+      "digest": "a86dd859d824bbb7b9f37498b69cd9634496decc4c7c8f6390d599f77dfc11a7"
     },
     "SHARPDepthEditor/background_repair.py": {
       "algorithm": "git-blob-sha1",
@@ -328,7 +328,7 @@
     },
     "Setup/UpdateRelease.json": {
       "algorithm": "sha256",
-      "digest": "13b15792d5bb97022daa994be569475e7928bd04341bff68829951541365cbbc"
+      "digest": "c27bf0b4aa9599d63b89f12d620fabbe0beb01db8f6e9a1de67d37cd427b30c2"
     },
     "Setup/injectz_update.py": {
       "algorithm": "sha256",
@@ -344,11 +344,11 @@
     },
     "Setup/BUILD_SOURCE.command": {
       "algorithm": "sha256",
-      "digest": "4c0e0488126322d3ac393ba0e9d828f7ffc780f52c07ff2df6696dc70545409a"
+      "digest": "755eaf45b62210a3ceb457ac288aadd491c6dc6b933ff54c4f5242f7ada89ea2"
     },
     "Setup/AppBundleMetadata.json": {
       "algorithm": "sha256",
-      "digest": "d4caec87db7032f11cd8b0e601dc8db27155bff509c13c14261a24b9fa481c5c"
+      "digest": "08d75d766f2fb4c8e85d0a9190366ac3762d9a75273b453c78055429d4b03268"
     }
   }
 }

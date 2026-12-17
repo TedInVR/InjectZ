@@ -38,6 +38,7 @@ def main():
     p.add_argument("--wiggle-motion",choices=["side","zoom","circle","square","rise"],default="side")
     p.add_argument("--wiggle-zoom-strength",type=float,default=0.05)
     p.add_argument("--wiggle-border",type=float,default=0)
+    p.add_argument("--wiggle-border-color",default="#000000")
     p.add_argument("--wiggle-corners",type=float,default=0)
     p.add_argument("--wiggle-card-color")
     p.add_argument("--wiggle-card-title",default="")
@@ -98,7 +99,8 @@ def main():
     if a.wiggle_frames:
         cmd += ["--wiggle-frames", str(a.wiggle_frames), "--wiggle-fps", str(a.wiggle_fps),
                 "--wiggle-motion", a.wiggle_motion, "--wiggle-zoom-strength", str(a.wiggle_zoom_strength),
-                "--wiggle-border", str(a.wiggle_border), "--wiggle-corners", str(a.wiggle_corners)]
+                "--wiggle-border", str(a.wiggle_border), "--wiggle-corners", str(a.wiggle_corners),
+                "--wiggle-border-color", a.wiggle_border_color]
         if a.wiggle_card_color:
             cmd += ["--wiggle-card-color", a.wiggle_card_color, "--wiggle-card-title", a.wiggle_card_title]
         if a.export_wiggle_views: cmd.append("--export-wiggle-views")

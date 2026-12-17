@@ -121,8 +121,9 @@ def output_image(left, right, fmt):
         a = linear_to_srgb(np.clip(ll @ DUBOIS_LEFT.T + rr @ DUBOIS_RIGHT.T, 0, 1))
     return Image.fromarray(np.uint8(np.clip(a, 0, 1) * 255 + .5), 'RGB')
 
-def finish_eye(image, border_percent, corner_percent):
+def finish_eye(image, border_percent, corner_percent, border_color="black"):
     """Apply identical black framing per eye after stereo generation."""
+    border_color = ImageColor.getrgb(border_color) if isinstance(border_color, str) else border_color
     w, h = image.size
     scale = min(w, h)
     radius = round(scale * corner_percent / 100)
@@ -133,9 +134,9 @@ def finish_eye(image, border_percent, corner_percent):
             (0, 0, w * factor - 1, h * factor - 1),
             radius=radius * factor, fill=255)
         mask = mask.resize((w, h), Image.Resampling.LANCZOS)
-        image = Image.composite(image, Image.new('RGB', (w, h), 'black'), mask)
+        image = Image.composite(image, Image.new('RGB', (w, h), border_color), mask)
     padding = round(scale * border_percent / 100)
-    return ImageOps.expand(image, border=padding, fill='black') if padding else image
+    return ImageOps.expand(image, border=padding, fill=border_color) if padding else image
 
 def fit_card_caption(draw, title, max_width, max_height, initial_size):
     """Wrap to at most two centered lines, scaling down to fit both bounds."""
@@ -223,6 +224,7 @@ def main():
     p.add_argument('--retain-source', action='store_true')
     p.add_argument('--border-percent', type=float, default=0, choices=(0, 1, 2, 5, 10))
     p.add_argument('--corner-percent', type=float, default=0, choices=(0, 2, 5, 10, 20))
+    p.add_argument('--border-color', default='#000000')
     p.add_argument('--card-color')
     p.add_argument('--card-title', default='')
     p.add_argument('--input-format', choices=('parallel', 'crossview', 'eyes'), default='parallel')
@@ -247,8 +249,8 @@ def main():
         left = finish_stereo_card(left, a.card_color, a.card_title)
         right = finish_stereo_card(right, a.card_color, a.card_title)
     else:
-        left = finish_eye(left, a.border_percent, a.corner_percent)
-        right = finish_eye(right, a.border_percent, a.corner_percent)
+        left = finish_eye(left, a.border_percent, a.corner_percent, a.border_color)
+        right = finish_eye(right, a.border_percent, a.corner_percent, a.border_color)
     for fmt in dict.fromkeys(a.formats):
         name = a.output_prefix.with_name(a.output_prefix.name + '_' + fmt + '_Depth' + a.depth_token)
         dest = Path(str(name) + '.png'); i = 2
@@ -258,6 +260,8 @@ def main():
             # Frame after mixing the eye images so anaglyph color transforms
             # do not change the selected card color or neutral caption.
             result = finish_stereo_card(output_image(original_left, original_right, fmt), a.card_color, a.card_title)
+        elif fmt.startswith('Anaglyph_'):
+            result = finish_eye(output_image(original_left, original_right, fmt), a.border_percent, a.corner_percent, a.border_color)
         else:
             result = output_image(left, right, fmt)
         result.save(dest)

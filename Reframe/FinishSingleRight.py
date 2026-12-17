@@ -9,6 +9,7 @@ p.add_argument('working_dir'); p.add_argument('source_photo')
 p.add_argument('--formats',nargs='+',choices=['Parallel','Crossview','Anaglyph_FullColor','Anaglyph_HalfColor','Anaglyph_Dubois','Left_Right_Left','Parallel_Over_Crossview'],required=True)
 p.add_argument('--border-percent',type=float,default=0)
 p.add_argument('--corner-percent',type=float,default=0)
+p.add_argument('--border-color',default='#000000')
 p.add_argument('--card-color')
 p.add_argument('--card-title',default='')
 p.add_argument('--pan',type=float,default=None)
@@ -48,7 +49,7 @@ with tempfile.TemporaryDirectory(prefix='InjectZ-normalized-', dir=root) as scra
     formatter_args = [sys.executable,str(formatter),str(dest),'--output-prefix',
                     str(source.with_name(source.stem+'_InjectZ_Reframe')),'--depth-token',
                     format(a.pan or 0, '.4f'),'--border-percent',str(a.border_percent),
-                    '--corner-percent',str(a.corner_percent)]
+                    '--corner-percent',str(a.corner_percent),'--border-color',a.border_color]
     if a.card_color:
         formatter_args += ['--card-color', a.card_color, '--card-title', a.card_title]
     subprocess.run(formatter_args + ['--formats', *a.formats],check=True)

@@ -1,3 +1,9 @@
+# 0.3.32 — Expandable controls and color borders
+
+- Put export, edge-softening and wigglegram settings in separate shaded sections beneath their buttons.
+- Add color selection for borders, including still images and wigglegram frames, and save it in presets.
+- Default wigglegrams to 60 middle frames and 12 fps.
+
 # 0.3.31 — Clearer engine options
 
 - Group SHARP animation and edge softening separately, hide them for other engines, and keep application presets visible.

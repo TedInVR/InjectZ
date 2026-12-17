@@ -126,6 +126,7 @@ p.add_argument("--wiggle-fps", type=int, default=24)
 p.add_argument("--wiggle-motion", choices=("side", "zoom", "circle", "square", "rise"), default="side")
 p.add_argument("--wiggle-zoom-strength", type=float, default=0.05)
 p.add_argument("--wiggle-border", type=float, default=0)
+p.add_argument("--wiggle-border-color", default="#000000")
 p.add_argument("--wiggle-corners", type=float, default=0)
 p.add_argument("--wiggle-card-color")
 p.add_argument("--wiggle-card-title", default="")
@@ -368,7 +369,7 @@ if a.wiggle_frames:
                 softened = soften(frame, mask, a.edge_soften_radius, a.edge_soften_strength)
                 frame.close(); frame = softened
             finished = (finish_stereo_card(frame, a.wiggle_card_color, a.wiggle_card_title)
-                        if a.wiggle_card_color else finish_eye(frame, a.wiggle_border, a.wiggle_corners))
+                        if a.wiggle_card_color else finish_eye(frame, a.wiggle_border, a.wiggle_corners, a.wiggle_border_color))
             if finished is not frame: frame.close()
             return finished
         for i in range(total):

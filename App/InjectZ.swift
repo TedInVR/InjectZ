@@ -97,6 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var formatButtons: [NSButton] = []
     let formatIDs = ["Parallel", "Crossview", "Anaglyph_FullColor", "Anaglyph_HalfColor", "Anaglyph_Dubois", "Left_Right_Left", "Parallel_Over_Crossview"]
     var borderPopup: NSPopUpButton!
+    var borderColor: NSColorWell!
     var cornersPopup: NSPopUpButton!
     var presetPopup: NSPopUpButton!
     var wiggleOption: NSButton!
@@ -112,22 +113,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var wiggleCardTitle: NSTextField!
     var additionalSection: NSView!
     var additionalToggle: NSButton!
-    var sharpOptionsToggle: NSButton!
+    var wiggleToggle: NSButton!
+    var edgeSection: NSView!
+    var edgeExpanded = false
+    var elevatedBaseline: [NSPoint] = []
+    var optionsExtraHeight: CGFloat = 0
     var sharpOptionsSection: NSView!
     var sharpOptionsExpanded = false
     var elevatedViews: [NSView] = []
     var additionalExpanded = false
     let presetsKey = "InjectZConversionPresetsV1"
-    func cardColorHex() -> String {
-        let c = wiggleCardColor.color.usingColorSpace(.sRGB) ?? .black
+    func colorHex(_ color: NSColor) -> String {
+        let c = color.usingColorSpace(.sRGB) ?? .black
         func byte(_ x: CGFloat) -> Int { Int((min(1, max(0, x)) * 255).rounded()) }
         return String(format: "#%02X%02X%02X", byte(c.redComponent), byte(c.greenComponent), byte(c.blueComponent))
     }
+    func cardColorHex() -> String { colorHex(wiggleCardColor.color) }
     func finishingArguments() -> [String] {
         let borders = [0, 1, 2, 5, 10]
         let corners = [0, 2, 5, 10, 20]
         var result = ["--border-percent", String(borders[max(0, borderPopup.indexOfSelectedItem)]),
-                      "--corner-percent", String(corners[max(0, cornersPopup.indexOfSelectedItem)])]
+                      "--corner-percent", String(corners[max(0, cornersPopup.indexOfSelectedItem)]), "--border-color", colorHex(borderColor.color)]
         if wiggleCard.state == .on { result += ["--card-color", cardColorHex(), "--card-title", wiggleCardTitle.stringValue] }
         return result
     }
@@ -154,7 +160,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let builtInAppLocationsKey = "InjectZBuiltInAppLocationsV1"
     var lastOutput: URL?
     var sharpEdgesButton: NSButton!
-    var sharpEdgesPanel: NSPanel?
     var softenSharpEdges: NSButton?
     var edgeRadius: NSSlider?
     var edgeStrength: NSSlider?
@@ -168,37 +173,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         edgeStrength?.isEnabled = enabled
     }
     @objc func showSharpEdges() {
-        ensureSharpEdges()
-        sharpEdgesPanel?.makeKeyAndOrderFront(nil)
+        edgeExpanded.toggle()
+        updateOptionsLayout()
     }
     func ensureSharpEdges() {
-        if sharpEdgesPanel != nil { return }
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 500, height: 300),
-                            styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        panel.title = "SHARP Edge Softening"
-        panel.center()
-        guard let content = panel.contentView else { return }
+        if edgeSection != nil { return }
+        let section = NSView(frame: NSRect(x: 20, y: 0, width: 560, height: 138))
+        section.wantsLayer = true
+        section.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.14).cgColor
+        section.layer?.cornerRadius = 8
+        window.contentView?.addSubview(section)
+        edgeSection = section
         let toggle = NSButton(checkboxWithTitle: "Soften depth edges", target: self, action: #selector(edgeValuesChanged))
-        toggle.frame = NSRect(x: 20, y: 249, width: 300, height: 26)
-        toggle.state = .off
-        content.addSubview(toggle); softenSharpEdges = toggle
+        toggle.frame = NSRect(x: 16, y: 105, width: 300, height: 26)
+        section.addSubview(toggle); softenSharpEdges = toggle
         let radiusLabel = NSTextField(labelWithString: "Radius: 2.0 pixels")
-        radiusLabel.frame = NSRect(x: 20, y: 210, width: 200, height: 24)
-        content.addSubview(radiusLabel); edgeRadiusLabel = radiusLabel
+        radiusLabel.frame = NSRect(x: 16, y: 72, width: 190, height: 24)
+        section.addSubview(radiusLabel); edgeRadiusLabel = radiusLabel
         let radius = NSSlider(value: 2, minValue: 0.5, maxValue: 6, target: self, action: #selector(edgeValuesChanged))
-        radius.frame = NSRect(x: 220, y: 207, width: 245, height: 26)
-        content.addSubview(radius); edgeRadius = radius
+        radius.frame = NSRect(x: 210, y: 69, width: 320, height: 26)
+        section.addSubview(radius); edgeRadius = radius
         let strengthLabel = NSTextField(labelWithString: "Strength: 35%")
-        strengthLabel.frame = NSRect(x: 20, y: 165, width: 200, height: 24)
-        content.addSubview(strengthLabel); edgeStrengthLabel = strengthLabel
+        strengthLabel.frame = NSRect(x: 16, y: 36, width: 190, height: 24)
+        section.addSubview(strengthLabel); edgeStrengthLabel = strengthLabel
         let strength = NSSlider(value: 0.35, minValue: 0, maxValue: 1, target: self, action: #selector(edgeValuesChanged))
-        strength.frame = NSRect(x: 220, y: 162, width: 245, height: 26)
-        content.addSubview(strength); edgeStrength = strength
-        let hint = NSTextField(wrappingLabelWithString: "Softens only a narrow band at significant depth boundaries. Larger radius widens the band; strength controls the blend. Image detail outside that band is preserved. Fine hair or incorrectly estimated depth may still be affected. Adds two geometry passes when enabled. Start with 2 pixels and 35%.")
-        hint.frame = NSRect(x: 20, y: 25, width: 460, height: 100)
+        strength.frame = NSRect(x: 210, y: 33, width: 320, height: 26)
+        section.addSubview(strength); edgeStrength = strength
+        let hint = NSTextField(labelWithString: "Softens depth boundaries. Start with 2 pixels and 35%.")
+        hint.frame = NSRect(x: 16, y: 7, width: 520, height: 22)
         hint.textColor = .secondaryLabelColor
-        content.addSubview(hint)
-        sharpEdgesPanel = panel
+        section.addSubview(hint)
+        section.isHidden = true
         edgeValuesChanged()
     }
 
@@ -474,11 +479,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         advancedButton.frame = NSRect(x: 380, y: 147, width: 205, height: 30)
         advancedButton.isHidden = true
         c.addSubview(advancedButton)
-        sharpEdgesButton = NSButton(title: "SHARP Edge Softening…", target: self, action: #selector(showSharpEdges))
+        sharpEdgesButton = NSButton(title: "▸ Edge Softening", target: self, action: #selector(showSharpEdges))
         sharpEdgesButton.frame = NSRect(x: 380, y: 147, width: 205, height: 30)
         c.addSubview(sharpEdgesButton)
 
-        keepEyes = NSButton(checkboxWithTitle: "Save separate L / R", target: nil, action: nil)
+        keepEyes = NSButton(checkboxWithTitle: "Save separate L/R", target: nil, action: nil)
         keepEyes.frame = NSRect(x: 145, y: 151, width: 225, height: 24)
         c.addSubview(keepEyes)
 
@@ -518,7 +523,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for view in c.subviews where view.frame.origin.y >= 180 {
             view.setFrameOrigin(NSPoint(x: view.frame.origin.x, y: view.frame.origin.y + 110))
         }
-        for (index, title) in ["L / R / L", "L / R over R / L"].enumerated() {
+        for (index, title) in ["L/R/L", "L/R over R/L"].enumerated() {
             let button = NSButton(checkboxWithTitle: title, target: nil, action: nil)
             button.frame = NSRect(x: index == 0 ? 145 : 355, y: 272, width: 220, height: 24)
             c.addSubview(button)
@@ -527,7 +532,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         addLabel("Black border", 30, 234)
         borderPopup = NSPopUpButton(frame: NSRect(x: 145, y: 230, width: 150, height: 30))
         borderPopup.addItems(withTitles: ["None", "1%", "2%", "5%", "10%"])
-        borderPopup.toolTip = "Black border added around each finished eye; percentage of the shorter image side."
+        borderPopup.toolTip = "Color border added around each finished eye; percentage of the shorter image side."
         c.addSubview(borderPopup)
         addLabel("Corners", 310, 234, 75)
         cornersPopup = NSPopUpButton(frame: NSRect(x: 385, y: 230, width: 185, height: 30))
@@ -579,23 +584,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         inSection(formatButtons[6], 220, 175, 230)
         inSection(keepEyes, 20, 145, 250)
         inSection(allowWindowViolations, 290, 145, 260)
-        let borderLabel = NSTextField(labelWithString: "Black border")
+        let borderLabel = NSTextField(labelWithString: "Color Border")
         inSection(borderLabel, 20, 112, 100)
         inSection(borderPopup, 120, 109, 125, 30)
         let cornerLabel = NSTextField(labelWithString: "Corners")
         inSection(cornerLabel, 260, 112, 70)
         inSection(cornersPopup, 330, 109, 215, 30)
-        wiggleOption = NSButton(checkboxWithTitle: "SHARP Multi-Frame Wigglegram", target: nil, action: nil)
+        wiggleOption = NSButton(checkboxWithTitle: "Create wigglegram", target: nil, action: nil)
         wiggleOption.toolTip = "For an imported stereo pair SHARP reconstructs the left eye; the wigglegram does not use the right eye."
         inSection(wiggleOption, 20, 78, 270)
         let framesLabel = NSTextField(labelWithString: "Middle frames")
         inSection(framesLabel, 290, 78, 100)
         wiggleFrames = NSPopUpButton(frame: .zero)
-        wiggleFrames.addItems(withTitles: ["4", "8", "16", "20", "24", "25", "32", "48", "50", "60"]); wiggleFrames.selectItem(at: 1)
+        wiggleFrames.addItems(withTitles: ["4", "8", "16", "20", "24", "25", "32", "48", "50", "60"]); wiggleFrames.selectItem(withTitle: "60")
         wiggleFrames.toolTip = "The exported sequence includes both end views in addition to these middle views."
         inSection(wiggleFrames, 390, 75, 62, 30)
         wiggleFPS = NSPopUpButton(frame: .zero)
-        wiggleFPS.addItems(withTitles: ["6 fps", "12 fps", "24 fps", "30 fps", "60 fps"]); wiggleFPS.selectItem(at: 2)
+        wiggleFPS.addItems(withTitles: ["6 fps", "12 fps", "24 fps", "30 fps", "60 fps"]); wiggleFPS.selectItem(withTitle: "12 fps")
         inSection(wiggleFPS, 455, 75, 100, 30)
         let presetLabel = NSTextField(labelWithString: "Preset")
         inSection(presetLabel, 20, 38, 55)
@@ -633,7 +638,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         wiggleStereoDepth.selectItem(at: 1)
         wiggleStereoDepth.toolTip = "Controls left/right eye separation independently of camera movement."
         inSection(wiggleStereoDepth, 405, 78, 140, 30)
-        wiggleCard = NSButton(checkboxWithTitle: "Stereo-card frame", target: nil, action: nil)
+        wiggleCard = NSButton(checkboxWithTitle: "Stereocard Frame", target: nil, action: nil)
         wiggleCard.toolTip = "Frame all finished stereo exports and wigglegram views after rendering."
         inSection(wiggleCard, 20, 45, 180)
         wiggleCardColor = NSColorWell(frame: .zero)
@@ -655,14 +660,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         presetPopup.frame = NSRect(x: 80, y: 115, width: 185, height: 30)
         savePresetButton.frame = NSRect(x: 270, y: 115, width: 165, height: 30)
         deletePresetButton.frame = NSRect(x: 440, y: 115, width: 100, height: 30)
-        inSection(formatButtons[5], 20, 120, 190)
-        inSection(formatButtons[6], 220, 120, 230)
-        inSection(keepEyes, 20, 90, 250)
-        inSection(allowWindowViolations, 290, 90, 260)
+        inSection(formatButtons[5], 20, 120, 105)
+        inSection(formatButtons[6], 130, 120, 160)
+        inSection(allowWindowViolations, 300, 120, 260)
+        let framingLabel = NSTextField(labelWithString: "Framing")
+        framingLabel.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
+        inSection(framingLabel, 20, 90, 100)
+        inSection(keepEyes, 200, 90, 230)
         inSection(borderLabel, 20, 60, 100)
-        inSection(borderPopup, 120, 57, 125, 30)
-        inSection(cornerLabel, 260, 60, 70)
-        inSection(cornersPopup, 330, 57, 215, 30)
+        inSection(borderPopup, 120, 57, 100, 30)
+        borderColor = NSColorWell(frame: .zero)
+        borderColor.color = .black
+        borderColor.toolTip = "Color of the border and rounded corners."
+        inSection(borderColor, 225, 57, 45, 30)
+        inSection(cornerLabel, 278, 60, 70)
+        inSection(cornersPopup, 345, 57, 210, 30)
         inSection(wiggleCard, 20, 20, 180)
         inSection(wiggleCardColor, 202, 16, 48, 30)
         inSection(titleLabel, 260, 20, 45)
@@ -674,7 +686,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             view.removeFromSuperview(); view.frame = NSRect(x: x, y: y, width: w, height: h)
             sharpOptionsSection.addSubview(view)
         }
-        inSharp(sharpEdgesButton, 20, 125, 205, 30)
+        sharpEdgesButton.removeFromSuperview(); c.addSubview(sharpEdgesButton)
         inSharp(wiggleOption, 20, 94, 260)
         inSharp(framesLabel, 290, 94, 100)
         inSharp(wiggleFrames, 390, 90, 62, 30)
@@ -687,52 +699,74 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         inSharp(wiggleStereo, 285, 22, 115)
         inSharp(wiggleStereoDepth, 405, 18, 140, 30)
         sharpOptionsSection.isHidden = true
+        for section in [additionalSection!, sharpOptionsSection!] {
+            section.wantsLayer = true
+            section.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.14).cgColor
+            section.layer?.cornerRadius = 8
+        }
         elevatedViews.removeAll { $0 === sharpEdgesButton }
-        for view in elevatedViews { view.setFrameOrigin(NSPoint(x: view.frame.origin.x, y: view.frame.origin.y + 70)) }
+        for view in elevatedViews { view.setFrameOrigin(NSPoint(x: view.frame.origin.x, y: view.frame.origin.y + 110)) }
+        elevatedBaseline = elevatedViews.map { $0.frame.origin }
+        ensureSharpEdges()
         additionalSection.isHidden = true
         additionalToggle = NSButton(title: "▸ Additional Export Options", target: self, action: #selector(toggleAdditional))
         additionalToggle.frame = NSRect(x: 25, y: 150, width: 245, height: 27)
         additionalToggle.bezelStyle = .recessed
         c.addSubview(additionalToggle)
-        sharpOptionsToggle = NSButton(title: "▸ Additional SHARP Options", target: self, action: #selector(toggleSharpOptions))
-        sharpOptionsToggle.frame = NSRect(x: 25, y: 180, width: 245, height: 27)
-        sharpOptionsToggle.bezelStyle = .recessed
-        c.addSubview(sharpOptionsToggle)
-        window.contentMinSize = NSSize(width: 600, height: 540)
-        window.setContentSize(NSSize(width: 600, height: 540))
+        wiggleToggle = NSButton(title: "▸ Wigglegram", target: self, action: #selector(toggleSharpOptions))
+        wiggleToggle.bezelStyle = .recessed
+        c.addSubview(wiggleToggle)
+        sharpEdgesButton.bezelStyle = .recessed
+        window.contentMinSize = NSSize(width: 600, height: 580)
+        window.setContentSize(NSSize(width: 600, height: 580))
+        updateOptionsLayout()
         window.center()
 
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    func resizeOptions(by delta: CGFloat) {
-        guard delta != 0 else { return }
-        for view in elevatedViews {
-            view.setFrameOrigin(NSPoint(x: view.frame.origin.x, y: view.frame.origin.y + delta))
-        }
-        var frame = window.frame
-        frame.origin.y -= delta; frame.size.height += delta
-        window.contentMinSize = NSSize(width: 600, height: 540)
-        window.setFrame(frame, display: true, animate: true)
-    }
-
-    @objc func toggleAdditional() {
-        additionalExpanded.toggle()
-        let delta: CGFloat = additionalExpanded ? 150 : -150
+    func updateOptionsLayout() {
+        let isSharp = enginePopup.indexOfSelectedItem == 0
+        let exportHeight: CGFloat = additionalExpanded ? 150 : 0
+        let wiggleHeight: CGFloat = isSharp && sharpOptionsExpanded ? 160 : 0
+        let edgeHeight: CGFloat = isSharp && edgeExpanded ? 138 : 0
+        var y: CGFloat = 150
+        additionalSection.frame = NSRect(x: 20, y: y, width: 560, height: 150)
         additionalSection.isHidden = !additionalExpanded
+        y += exportHeight
+        additionalToggle.frame = NSRect(x: 25, y: y, width: 245, height: 27)
         additionalToggle.title = additionalExpanded ? "▾ Additional Export Options" : "▸ Additional Export Options"
-        sharpOptionsToggle.setFrameOrigin(NSPoint(x: 25, y: sharpOptionsToggle.frame.origin.y + delta))
-        sharpOptionsSection.setFrameOrigin(NSPoint(x: 0, y: sharpOptionsSection.frame.origin.y + delta))
-        resizeOptions(by: delta)
+        y += 30
+        sharpOptionsSection.frame = NSRect(x: 20, y: y, width: 560, height: 160)
+        sharpOptionsSection.isHidden = wiggleHeight == 0
+        y += wiggleHeight
+        wiggleToggle.frame = NSRect(x: 25, y: y, width: 245, height: 27)
+        wiggleToggle.title = sharpOptionsExpanded ? "▾ Wigglegram" : "▸ Wigglegram"
+        wiggleToggle.isHidden = !isSharp
+        y += 30
+        edgeSection.frame = NSRect(x: 20, y: y, width: 560, height: 138)
+        edgeSection.isHidden = edgeHeight == 0
+        y += edgeHeight
+        sharpEdgesButton.frame = NSRect(x: 25, y: y, width: 245, height: 27)
+        sharpEdgesButton.title = edgeExpanded ? "▾ Edge Softening" : "▸ Edge Softening"
+        sharpEdgesButton.isHidden = !isSharp
+        let extra = exportHeight + wiggleHeight + edgeHeight
+        for (view, base) in zip(elevatedViews, elevatedBaseline) {
+            view.setFrameOrigin(NSPoint(x: base.x, y: base.y + extra))
+        }
+        let delta = extra - optionsExtraHeight
+        optionsExtraHeight = extra
+        if delta != 0 {
+            var frame = window.frame
+            frame.origin.y -= delta; frame.size.height += delta
+            window.contentMinSize = NSSize(width: 600, height: 580)
+            window.setFrame(frame, display: true, animate: true)
+        }
     }
 
-    @objc func toggleSharpOptions() {
-        sharpOptionsExpanded.toggle()
-        sharpOptionsSection.isHidden = !sharpOptionsExpanded
-        sharpOptionsToggle.title = sharpOptionsExpanded ? "▾ Additional SHARP Options" : "▸ Additional SHARP Options"
-        resizeOptions(by: sharpOptionsExpanded ? 160 : -160)
-    }
+    @objc func toggleAdditional() { additionalExpanded.toggle(); updateOptionsLayout() }
+    @objc func toggleSharpOptions() { sharpOptionsExpanded.toggle(); updateOptionsLayout() }
 
     func allPresets() -> [String: [String: Any]] {
         UserDefaults.standard.dictionary(forKey: presetsKey) as? [String: [String: Any]] ?? [:]
@@ -782,6 +816,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "model": iw3ModelPopup.titleOfSelectedItem ?? "DepthPro",
             "formats": selectedFormats(),
             "border": borderPopup.indexOfSelectedItem,
+            "borderColor": colorHex(borderColor.color),
             "corners": cornersPopup.indexOfSelectedItem,
             "keepEyes": keepEyes.state == .on,
             "allowWindow": allowWindowViolations.state == .on,
@@ -830,6 +865,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let formats = Set(p["formats"] as? [String] ?? [])
         for (button, id) in zip(formatButtons, formatIDs) { button.state = formats.contains(id) ? .on : .off }
         if let index = p["border"] as? Int, (0..<borderPopup.numberOfItems).contains(index) { borderPopup.selectItem(at: index) }
+        if let hex = p["borderColor"] as? String, hex.hasPrefix("#"), hex.count == 7, let value = Int(hex.dropFirst(), radix: 16) {
+            borderColor.color = NSColor(srgbRed: CGFloat((value >> 16) & 255) / 255, green: CGFloat((value >> 8) & 255) / 255, blue: CGFloat(value & 255) / 255, alpha: 1)
+        } else { borderColor.color = .black }
         if let index = p["corners"] as? Int, (0..<cornersPopup.numberOfItems).contains(index) { cornersPopup.selectItem(at: index) }
         keepEyes.state = (p["keepEyes"] as? Bool ?? false) ? .on : .off
         allowWindowViolations.state = (p["allowWindow"] as? Bool ?? false) ? .on : .off
@@ -953,8 +991,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         iw3ModelPopup.isHidden = !iw3
         advancedButton.isHidden = !iw3
         let isSharp = enginePopup.indexOfSelectedItem == 0
-        if !isSharp && sharpOptionsExpanded { toggleSharpOptions() }
-        sharpOptionsToggle.isHidden = !isSharp
+        if !isSharp { sharpOptionsExpanded = false; edgeExpanded = false }
+        updateOptionsLayout()
         depthMapButton.isEnabled = iw3
         keepEyes.isEnabled = stereoInputFormat != nil || !iw3
         keepEyes.isHidden = stereoInputFormat == nil && (iw3 || enginePopup.indexOfSelectedItem == 2)
@@ -1606,7 +1644,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let finish = finishingArguments()
                 args += ["--wiggle-frames", wiggleFrames.titleOfSelectedItem ?? "8",
                          "--wiggle-fps", ["6", "12", "24", "30", "60"][max(0, wiggleFPS.indexOfSelectedItem)],
-                         "--wiggle-border", finish[1], "--wiggle-corners", finish[3]]
+                         "--wiggle-border", finish[1], "--wiggle-corners", finish[3],
+                         "--wiggle-border-color", colorHex(borderColor.color)]
                 let zoomMode = wiggleMotion.indexOfSelectedItem == 1
                 let motion = ["side", "zoom", "circle", "square", "rise"][max(0, wiggleMotion.indexOfSelectedItem)]
                 args += ["--wiggle-motion", motion,

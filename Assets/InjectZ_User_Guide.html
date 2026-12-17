@@ -67,15 +67,12 @@
 <h2 id="additional-export-options">Additional Export Options</h2>
 <p>The five common stereo-format checkboxes stay on the main screen.
 Click <strong>Additional Export Options</strong> to expand or collapse
-the extra stereo formats and framing. With SHARP selected, <strong>Additional SHARP Options</strong> groups edge softening and wigglegram controls. Collapsing a section does not clear its settings. <strong>Presets</strong> remain visible on the main screen and apply to the whole app. The green window button can expand the app.</p>
+the extra stereo formats and framing. With SHARP selected, <strong>Edge Softening</strong> and <strong>Wigglegram</strong> each expand their own shaded section below the button. Collapsing a section does not clear its settings. <strong>Presets</strong> remain visible on the main screen and apply to the whole app. The green window button can expand the app.</p>
 <ul>
-<li><strong>L / R / L</strong> adds an automatic 2% black border around each finished view, black fusion dots on a white strip above, and black captions on a white strip below: “L/R PARALLEL VIEW” under the first view and “R/L CROSSVIEW” under the third, with no caption under the center. Fuse left and center for parallel viewing, or center and right for crossview. A caption may shimmer because it is visible to only one eye. Shared black columns between views match the outer border in width. The guides are added after conversion, outside any selected border or stereo-card frame.</li>
-<li><strong>L / R over R / L</strong> saves the parallel pair above the crossview pair with an automatic 2% black border and single-width shared columns. A white strip below each pair labels both eyes identically: “L/R PARALLEL VIEW” above and “R/L CROSSVIEW” below, so the captions merge when viewed in 3D. The labels and border are added after conversion, outside any selected border or stereo-card frame; this layout has no alignment dots.</li>
-<li><strong>Black border</strong> selects a black border around each
-finished eye. Its percentage is based on the shorter side of the image.
-<strong>Corners</strong> rounds each finished eye against black. These
-are finishing operations after conversion.</li>
-<li><strong>Save separate L / R</strong> is available for
+<li><strong>L/R/L</strong> adds an automatic 2% black border around each finished view, black fusion dots on a white strip above, and black captions on a white strip below: “L/R PARALLEL VIEW” under the first view and “R/L CROSSVIEW” under the third, with no caption under the center. Fuse left and center for parallel viewing, or center and right for crossview. A caption may shimmer because it is visible to only one eye. Shared black columns between views match the outer border in width. The guides are added after conversion, outside any selected border or stereo-card frame.</li>
+<li><strong>L/R over R/L</strong> saves the parallel pair above the crossview pair with an automatic 2% black border and single-width shared columns. A white strip below each pair labels both eyes identically: “L/R PARALLEL VIEW” above and “R/L CROSSVIEW” below, so the captions merge when viewed in 3D. The labels and border are added after conversion, outside any selected border or stereo-card frame; this layout has no alignment dots.</li>
+<li><strong>Color Border</strong> selects the thickness and color of the border around each finished eye; black is the default. The percentage is based on the shorter side. <strong>Corners</strong> rounds each finished eye against the selected color. These are finishing operations after conversion.</li>
+<li><strong>Save separate L/R</strong> is available for
 SHARP and imported stereo images. It exports a separate file for each
 eye.</li>
 <li><strong>Allow window violations</strong> turns off automatic window
@@ -94,7 +91,7 @@ single image dropped onto the app is loaded as a 2D photo.</li>
 Right Images…</strong> and select exactly two images. Dragging multiple photos loads a batch. The dialog shows their filenames; choose which is the left
 eye.</li>
 <li>Select one or more output formats, optional framing, and, if
-desired, <strong>Save separate L / R</strong>. Click
+desired, <strong>Save separate L/R</strong>. Click
 <strong>Convert</strong>. Inject Z uses the imported eyes for
 still-image outputs rather than generating a replacement pair.</li>
 </ol>
@@ -116,9 +113,9 @@ and PNG views</h2>
 <ol type="1">
 <li>Select a photo or open an existing stereo pair, select
 <strong>SHARP</strong>, and choose a depth setting. Open
-<strong>Additional SHARP Options</strong>.</li>
-<li>Check <strong>SHARP Multi-Frame Wigglegram</strong> for an MP4.
-Choose <strong>Middle frames</strong> and playback speed, including 6 fps for slower playback. Lower frame rates may appear less smooth. More middle frames provide more viewpoints; at the same
+<strong>Wigglegram</strong>.</li>
+<li>Check <strong>Create wigglegram</strong> for an MP4.
+Choose <strong>Middle frames</strong> and playback speed; defaults are 60 middle frames and 12 fps. A 6 fps option is also available. Lower frame rates may appear less smooth. More middle frames provide more viewpoints; at the same
 playback speed, they also make each back-and-forth cycle longer. The MP4
 contains five cycles.</li>
 <li>Optionally check <strong>Export all views as PNGs</strong>. The PNGs
@@ -149,12 +146,11 @@ settings. Window protection can crop the sides of SHARP results,
 sometimes substantially; compare a lower depth setting if needed.</p>
 <h2 id="borders-and-stereo-card-framing">Borders and stereo-card
 framing</h2>
-<p><strong>Black border</strong> and <strong>Corners</strong> finish the
+<p><strong>Color Border</strong> and <strong>Corners</strong> finish the
 exported eyes after conversion; they do not change the photo used to
-estimate depth. To use the arched card design, check <strong>Stereo-card
-frame</strong>, choose its background with the color well, and
+estimate depth. To use the arched card design, check <strong>Stereocard Frame</strong>, choose its background with the color well, and
 optionally enter a <strong>Title</strong>. This selected card design is
-used in place of the ordinary black-border and corner choices.</p>
+used in place of the ordinary color-border and corner choices.</p>
 <p>The card frame is added after SHARP renders its views. Its arch masks
 the upper corners of the finished picture. If an old card’s existing
 corners confuse SHARP, first provide a rectangular image without those
@@ -253,10 +249,10 @@ custom shortcut.</p>
 <p>This optional feature softens a narrow band around sufficiently large depth discontinuities. It does not apply a general blur to the whole photograph and does not simply blur every visible color edge.</p>
 <ol>
 <li>Select <strong>SHARP (Gaussian splats)</strong>.</li>
-<li>Open <strong>Additional SHARP Options</strong> and click <strong>SHARP Edge Softening…</strong>.</li>
+<li>Click <strong>Edge Softening</strong> to expand its controls.</li>
 <li>Check <strong>Soften depth edges</strong>.</li>
 <li>Start with <strong>Radius: 2 pixels</strong> and <strong>Strength: 35%</strong>.</li>
-<li>Close the panel and convert. Compare with a conversion made with softening off.</li>
+<li>Collapse the section if desired, then convert. Compare with a conversion made with softening off.</li>
 </ol>
 <p><strong>Radius</strong> controls how wide the affected edge area is. <strong>Strength</strong> controls how much softening is blended into that area. Excessive values can produce halos or soften details unnecessarily.</p>
 <p>Softening is off by default and resets to off when you relaunch the app. It adds processing work. It is not semantic protection for faces, text or hair: incorrect depth boundaries can affect details you wanted to keep. Image-quality testing of this new feature is ongoing.</p>
@@ -354,7 +350,7 @@ custom shortcut.</p>
 <p>The integrated editor currently exports <strong>Parallel</strong> pairs. The main app’s multiple-output checkboxes apply to regular conversions. Do not run the standalone editor alongside the integrated editor.</p>
 <h2>Additional controls</h2>
 <ul>
-<li><strong>Save separate L / R:</strong> In Additional Export Options, save separate eye images for SHARP or an imported stereo pair.</li>
+<li><strong>Save separate L/R:</strong> In Additional Export Options, save separate eye images for SHARP or an imported stereo pair.</li>
 <li><strong>Generate Depth Map:</strong> Currently available through IW3. The current GUI exports an editable layered PSD beside the source when the PSD helper succeeds; the native depth data stays in its internal run folder. This button does not itself generate the normal stereo output. SHARP and Reframe do not provide this export through the current GUI.</li>
 <li><strong>Show Result in Finder:</strong> Reveals the last recorded result in Finder if you closed its preview or want to locate it again.</li>
 <li><strong>Resume Reframe…:</strong> A recovery control for an interrupted run. Select the same original photo, then choose the existing run folder requested by the dialog. Use it only when you know which run you are recovering; do not guess among working folders.</li>
