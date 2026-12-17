@@ -89,6 +89,14 @@ Use full-width side-by-side images, with equal-sized left and right halves and a
 
 To make a SHARP wigglegram or view sequence from an existing pair, select **SHARP** and enable the desired option below. Inject Z extracts the **left eye** and builds a new SHARP reconstruction from that eye alone. The right eye is still used for ordinary stereo exports, but does not help construct the wigglegram, whose endpoints may differ from the original pair.
 
+## IW3 photo models and installation
+
+When **IW3** is selected, Inject Z checks the model files in the IW3 environment that Inject Z itself uses. Models whose checkpoint and principal supporting repository are found appear in the normal text color; models that need installation, are unavailable to the installed IW3 version, are video-only, or whose status cannot be determined appear dimmed. Dimmed names remain selectable. The check does not load each large model or verify every optional dependency, so a normal-colored model can still report a missing or damaged supporting file when used.
+
+Select a dimmed photo model to see whether it can be installed. Choose **Install** or **Cancel**. Inject Z downloads and checks the model in temporary storage on the CPU, then adds missing files without replacing existing files. Downloads may be several gigabytes and can take considerable time and disk space. The status line shows when installation is in progress; wait until it finishes before starting an Inject Z conversion. Models marked for video only cannot be used to make a photo depth map. An unsupported model requires a compatible IW3 installation rather than a download.
+
+Some models have noncommercial or other license restrictions. For models that IW3 identifies as CC BY-NC, the confirmation describes those terms; installing them signifies agreement. Distill Any Base and Large have additional upstream notes about the license of their source weights. Some models may not install automatically with a particular IW3 version, network or operating system; in that case Inject Z reports the failure rather than replacing existing files. To refresh the list after manually changing files, select a different engine and then select IW3 again.
+
 ## IW3 video conversion
 
 Select **IW3** as the engine and click **2D → 3D Video…** on the main screen. It opens an independent IW3 video window using Inject Z’s installed IW3 runtime, with its own video settings and named presets. The first time it opens, the **Max Depth** preset uses Ted’s shared TVT recipe: Distill_Any_S, strength 1.9, constant convergence 0.7, mlbw_l2_inpaint and the other matching encoding and processing settings; depth resolution starts at 384 and can be changed in the IW3 window. Use that window’s **Preset** field and **Save**, **Load**, and **Delete** buttons to manage video presets independently of Inject Z photo presets. IW3’s window exposes its full settings and output formats, including Full SBS, Half SBS, and anaglyph.

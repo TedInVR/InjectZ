@@ -7,7 +7,7 @@ def app(root,version):
  (root/'Contents/Resources').mkdir(exist_ok=True);(root/'Contents/Resources/icon.icns').write_bytes(b'original icon')
 def candidate(root):
  job=root/'Updates/injectz-test';repo=job/'source';repo.mkdir(parents=True)
- names={'App/InjectZ.swift':'new GUI','Setup/injectz_update.py':'new updater','SHARP/injectz_engine.py':'new engine','Reframe/LibraryGuard.swift':'guard','SHARPDepthEditor/server.py':'editor','IW3/photo_iw3.py':'iw3','IW3/video_gui.py':'iw3 video','IW3/create_layered_psd.py':'psd','IW3/IW3SettingHelp.json':'{}','IW3/IW3Settings.json':'{"overwrite":"no"}'}
+ names={'App/InjectZ.swift':'new GUI','Setup/injectz_update.py':'new updater','SHARP/injectz_engine.py':'new engine','Reframe/LibraryGuard.swift':'guard','SHARPDepthEditor/server.py':'editor','IW3/photo_iw3.py':'iw3','IW3/video_gui.py':'iw3 video','IW3/model_manager.py':'iw3 model manager','IW3/create_layered_psd.py':'psd','IW3/IW3SettingHelp.json':'{}','IW3/IW3Settings.json':'{"overwrite":"no"}'}
  for name,text in names.items():p=repo/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(text)
  manifest=dict(version='0.3.1',files={name:dict(algorithm='sha256',digest=hashlib.sha256(text.encode()).hexdigest()) for name,text in names.items()})
  (repo/'Setup/UpdateManifest.json').write_text(json.dumps(manifest));app(job/'InjectZ.app','0.3.1');(job/'LibraryGuard').write_text('compiled guard')

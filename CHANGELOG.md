@@ -1,3 +1,8 @@
+# 0.3.34 — IW3 photo model installation
+
+- Check IW3 photo-model availability, dim missing and unavailable models, and offer staged installation when selected.
+- Identify video-only and unsupported models and protect existing checkpoints during installation.
+
 # 0.3.33 — Framing controls and IW3 video
 
 - Align the stereo export controls and make color border and stereocard frame mutually exclusive.

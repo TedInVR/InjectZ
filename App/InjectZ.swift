@@ -94,6 +94,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var depthLabel: NSTextField!
     var iw3ModelLabel: NSTextField!
     var iw3ModelPopup: NSPopUpButton!
+    var iw3ModelStates: [String: String] = [:]
+    var iw3LastModel = "DepthPro"
+    var iw3ModelScanRunning = false
+    var iw3ModelInstall: Process?
+    var iw3ModelLog: URL?
     var iw3VideoButton: NSButton!
     var iw3VideoProcess: Process?
     var formatButtons: [NSButton] = []
@@ -463,6 +468,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         c.addSubview(iw3ModelLabel)
         iw3ModelPopup = NSPopUpButton(frame: NSRect(x: 375, y: 251, width: 195, height: 30))
         iw3ModelPopup.addItems(withTitles: ["DepthPro", "ZoeD_N", "ZoeD_K", "ZoeD_NK", "Any_S", "Any_B", "Any_L", "ZoeD_Any_N", "ZoeD_Any_K", "Any_V2_S", "Any_V2_B", "Any_V2_L", "Any_V2_N", "Any_V2_K", "Any_V2_N_S", "Any_V2_N_B", "Any_V2_N_L", "Any_V2_K_S", "Any_V2_K_B", "Any_V2_K_L", "Distill_Any_S", "Distill_Any_B", "Distill_Any_L", "Any_V3_Mono", "Any_V3_Mono_01", "DepthPro_S", "VDA_S", "VDA_B", "VDA_L", "VDA_Metric", "VDA_Metric_S", "VDA_Metric_B", "VDA_Metric_L", "VDA_Stream_S", "VDA_Stream_B", "VDA_Stream_L", "VDA_Stream_Metric_S", "VDA_Stream_Metric_B", "VDA_Stream_Metric_L"])
+        iw3ModelPopup.target = self
+        iw3ModelPopup.action = #selector(iw3ModelChanged)
         c.addSubview(iw3ModelPopup)
         iw3ModelLabel.isHidden = true
         iw3ModelPopup.isHidden = true
@@ -883,7 +890,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             item.title = String(format: "Custom depth (%.3f)…", customSharpDepth)
         }
         if let depth = p["depth"] as? Int, (0..<depthPopup.numberOfItems).contains(depth) { depthPopup.selectItem(at: depth) }
-        if let model = p["model"] as? String, iw3ModelPopup.itemTitles.contains(model) { iw3ModelPopup.selectItem(withTitle: model) }
+        if let model = p["model"] as? String, iw3ModelPopup.itemTitles.contains(model) { iw3ModelPopup.selectItem(withTitle: model); iw3LastModel = model }
         let formats = Set(p["formats"] as? [String] ?? [])
         for (button, id) in zip(formatButtons, formatIDs) { button.state = formats.contains(id) ? .on : .off }
         if let percent = p["borderPercent"] as? String, borderPopup.itemTitles.contains(percent) {
@@ -1019,6 +1026,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             depthPopup.addItem(withTitle: String(format: "Custom depth (%.3f)…", customSharpDepth))
         }
         iw3ModelLabel.isHidden = !iw3
+        if iw3 { refreshIW3Models() }
         iw3ModelPopup.isHidden = !iw3
         advancedButton.isHidden = !iw3
         iw3VideoButton.isHidden = !iw3
@@ -1037,7 +1045,163 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    func iw3ModelPaths() -> (URL, URL, URL, URL) {
+        let base = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("InjectZ/Development/IW3")
+        return (base.appendingPathComponent("python/bin/python"), base.appendingPathComponent("nunif"),
+                base.appendingPathComponent("Cache"), base.appendingPathComponent("model_manager.py"))
+    }
+
+    func iw3ModelEnvironment(source: URL, cache: URL) -> [String: String] {
+        var env = ProcessInfo.processInfo.environment
+        env["PYTHONPATH"] = source.path + ":" + (env["PYTHONPATH"] ?? "")
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+        env["PYTHONUNBUFFERED"] = "1"
+        env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + (env["PATH"] ?? "/usr/bin:/bin")
+        env["TORCH_HOME"] = cache.appendingPathComponent("torch").path
+        env["HF_HOME"] = cache.appendingPathComponent("huggingface").path
+        return env
+    }
+
+    func applyIW3ModelColors() {
+        for item in iw3ModelPopup.itemArray {
+            let state = iw3ModelStates[item.title] ?? "unknown"
+            let color = state == "present" ? NSColor.labelColor : NSColor.secondaryLabelColor
+            item.attributedTitle = NSAttributedString(string: item.title, attributes: [.foregroundColor: color])
+            switch state {
+            case "present": item.toolTip = "Model weights and supporting repository found; other dependencies may still be needed."
+            case "missing": item.toolTip = "Select to install this model."
+            case "video_only": item.toolTip = "This model is for video and cannot generate a photo depth map."
+            case "unsupported": item.toolTip = "Not supported by this installed IW3 version."
+            default: item.toolTip = "Model availability could not be determined."
+            }
+        }
+    }
+
+    func refreshIW3Models() {
+        guard !iw3ModelScanRunning, iw3ModelInstall?.isRunning != true else { return }
+        let (python, source, cache, helper) = iw3ModelPaths()
+        guard FileManager.default.isExecutableFile(atPath: python.path), FileManager.default.fileExists(atPath: helper.path) else {
+            statusLabel.stringValue = "IW3 model checker is unavailable. Check IW3 setup."
+            return
+        }
+        iw3ModelScanRunning = true
+        let task = Process(), pipe = Pipe()
+        task.executableURL = python
+        task.currentDirectoryURL = source
+        task.arguments = [helper.path, "scan"]
+        task.environment = iw3ModelEnvironment(source: source, cache: cache)
+        task.standardOutput = pipe
+        task.standardError = FileHandle.nullDevice
+        do { try task.run() } catch {
+            iw3ModelScanRunning = false
+            statusLabel.stringValue = "Could not check IW3 models: \(error.localizedDescription)"
+            return
+        }
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            task.waitUntilExit()
+            let payload = (try? JSONSerialization.jsonObject(with: data)) as? [String: [String: String]]
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.iw3ModelScanRunning = false
+                guard task.terminationStatus == 0, let payload = payload else {
+                    self.statusLabel.stringValue = "Could not check IW3 model files; verify the IW3 setup."
+                    return
+                }
+                self.iw3ModelStates = payload.mapValues { $0["state"] ?? "unknown" }
+                self.applyIW3ModelColors()
+                if self.enginePopup.indexOfSelectedItem == 1 {
+                    self.statusLabel.stringValue = "IW3 models checked. Dimmed models may need installation."
+                }
+            }
+        }
+    }
+
+    @objc func iw3ModelChanged() {
+        guard let name = iw3ModelPopup.titleOfSelectedItem else { return }
+        let state = iw3ModelStates[name] ?? "unknown"
+        if state == "present" { iw3LastModel = name; return }
+        if state == "unknown" && iw3ModelScanRunning {
+            iw3ModelPopup.selectItem(withTitle: iw3LastModel)
+            statusLabel.stringValue = "Checking model availability; please try again in a moment."
+            return
+        }
+        if state == "video_only" || state == "unsupported" {
+            let a = NSAlert()
+            a.messageText = state == "video_only" ? "This model is for video" : "Model not supported by this IW3 version"
+            a.informativeText = state == "video_only" ? "This model cannot generate a depth map from a photo. Choose another model for photos." : "The installed IW3 version does not recognize this model."
+            a.addButton(withTitle: "OK"); a.runModal()
+            iw3ModelPopup.selectItem(withTitle: iw3LastModel)
+            return
+        }
+        let restricted = ["Any_V2_B", "Any_V2_L", "Any_V2_N", "Any_V2_N_L", "Any_V2_K", "Any_V2_K_L"].contains(name)
+        let distilled = ["Distill_Any_B", "Distill_Any_L"].contains(name)
+        let alert = NSAlert()
+        alert.messageText = "Install \(name)?"
+        alert.informativeText = "Inject Z will download the model and supporting files into a temporary location, check that IW3 can load it, and then install the files without replacing existing ones. Some models are several gigabytes." + (restricted ? "\n\nThis model is licensed CC BY-NC 4.0 for noncommercial use. By choosing Install, you agree to those terms." : distilled ? "\n\nIW3 notes that this model was trained using weights with noncommercial terms. Review the model’s license before commercial use." : "")
+        alert.addButton(withTitle: "Install")
+        alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else {
+            iw3ModelPopup.selectItem(withTitle: iw3LastModel); return
+        }
+        startIW3ModelInstall(name)
+    }
+
+    func startIW3ModelInstall(_ name: String) {
+        guard !batchActive, convertButton.isEnabled, iw3VideoProcess?.isRunning != true else {
+            statusLabel.stringValue = "Finish the Inject Z conversion or close its video window before installing a model."
+            iw3ModelPopup.selectItem(withTitle: iw3LastModel); return
+        }
+        let (python, source, cache, helper) = iw3ModelPaths()
+        do {
+            try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
+            let logURL = cache.appendingPathComponent("InjectZ-model-install.log")
+            FileManager.default.createFile(atPath: logURL.path, contents: nil)
+            let log = try FileHandle(forWritingTo: logURL); try log.truncate(atOffset: 0)
+            let task = Process()
+            task.executableURL = python; task.currentDirectoryURL = source
+            task.arguments = [helper.path, "install", "--model", name, "--source-root", source.path, "--cache-root", cache.path]
+            task.environment = iw3ModelEnvironment(source: source, cache: cache)
+            task.standardOutput = log; task.standardError = log
+            task.terminationHandler = { [weak self] done in
+                try? log.close()
+                DispatchQueue.main.async {
+                    guard let self = self else { return }
+                    self.iw3ModelInstall = nil
+                    self.iw3ModelPopup.isEnabled = true
+                    self.enginePopup.isEnabled = true
+                    self.convertButton.isEnabled = true
+                    self.depthMapButton.isEnabled = self.enginePopup.indexOfSelectedItem == 1
+                    if done.terminationStatus == 0 {
+                        self.iw3LastModel = name
+                        self.statusLabel.stringValue = "Model installed; checking availability…"
+                    } else {
+                        self.iw3ModelPopup.selectItem(withTitle: self.iw3LastModel)
+                        self.statusLabel.stringValue = "Model installation failed; existing files were retained."
+                        let detail = (try? String(contentsOf: logURL, encoding: .utf8)) ?? ""
+                        let a = NSAlert(); a.messageText = "Could not install \(name)"
+                        a.informativeText = "Existing models were not replaced.\n\n" + String(detail.suffix(2200))
+                        a.addButton(withTitle: "OK"); a.runModal()
+                    }
+                    self.refreshIW3Models()
+                }
+            }
+            try task.run()
+            iw3ModelInstall = task; iw3ModelLog = logURL
+            iw3ModelPopup.isEnabled = false; enginePopup.isEnabled = false
+            convertButton.isEnabled = false; depthMapButton.isEnabled = false
+            statusLabel.stringValue = "Installing \(name)… Downloads and CPU verification can take several minutes."
+        } catch {
+            iw3ModelPopup.selectItem(withTitle: iw3LastModel)
+            statusLabel.stringValue = "Could not start model installation: \(error.localizedDescription)"
+        }
+    }
+
     @objc func openIW3Video() {
+        if iw3ModelInstall?.isRunning == true {
+            statusLabel.stringValue = "Wait for the model installation to finish."
+            return
+        }
         if let process = iw3VideoProcess, process.isRunning {
             statusLabel.stringValue = "The IW3 video window is already open."
             return
@@ -1600,6 +1764,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func runConversion(depthMapOnly: Bool) {
+        guard iw3ModelInstall?.isRunning != true else {
+            statusLabel.stringValue = "Wait for the model installation to finish."
+            return
+        }
         guard let originalPhoto = selectedPhoto else {
             NSSound.beep()
             statusLabel.stringValue = "Choose or drop a photo first."
@@ -1645,6 +1813,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let existingStereoOutputs = importedOutputs
         guard !formats.isEmpty || wantsWiggle || depthMapOnly else { statusLabel.stringValue = "Select at least one output format."; return }
         let selectedEngine = enginePopup.indexOfSelectedItem
+        if selectedEngine == 1, let model = iw3ModelPopup.titleOfSelectedItem,
+           ["missing", "video_only", "unsupported"].contains(iw3ModelStates[model] ?? "unknown") {
+            iw3ModelChanged(); return
+        }
         guard !wantsWiggle || selectedEngine == 0 else {
             statusLabel.stringValue = "Multi-frame wigglegram currently requires the SHARP engine."; return
         }
