@@ -4,8 +4,8 @@
   "CFBundleName": "InjectZ",
   "CFBundleDisplayName": "Inject Z",
   "CFBundleIconFile": "InjectZ",
-  "CFBundleShortVersionString": "0.3.36",
-  "CFBundleVersion": "0.3.36",
+  "CFBundleShortVersionString": "0.3.37",
+  "CFBundleVersion": "0.3.37",
   "LSMinimumSystemVersion": "13.0",
   "NSHighResolutionCapable": true
 }

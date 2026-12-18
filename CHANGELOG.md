@@ -1,3 +1,7 @@
+# 0.3.37 — Best Depth video preset
+
+- Use 1.7 strength and leave Inpaint Max Width blank in the new Best Depth preset. Existing presets are preserved.
+
 # 0.3.36 — Identify depth models in exports
 
 - Include the IW3 model used in layered depth-map filenames.

@@ -9,10 +9,10 @@ from pathlib import Path
 
 # Values mirror Ted's TVT recipe and the captured IW3 interface.
 FRAME_CHOICES = {
-    'cbo_divergence': '1.9', 'cbo_convergence_mode': 'constant', 'cbo_convergence': '0.7',
+    'cbo_divergence': '1.7', 'cbo_convergence_mode': 'constant', 'cbo_convergence': '0.7',
     'cbo_synthetic_view': 'both', 'cbo_method': 'mlbw_l2_inpaint',
     'cbo_inpaint_model': 'light_inpaint_v1', 'cbo_mask_inner_dilation': '3',
-    'cbo_mask_outer_dilation': '1', 'cbo_inpaint_max_width': '960',
+    'cbo_mask_outer_dilation': '1', 'cbo_inpaint_max_width': '',
     'cbo_stereo_width': '1440', 'cbo_depth_model': 'Distill_Any_S', 'cbo_resolution': '384',
     'cbo_foreground_scale': '0', 'cbo_edge_dilation': '1', 'cbo_edge_dilation_y': '1',
     'cbo_ema_decay': '0.15', 'cbo_ema_buffer': '30', 'cbo_stereo_format': 'Full SBS',
@@ -39,7 +39,7 @@ def assign_string(obj, name, value):
         raise RuntimeError('Installed IW3 cannot set %s to %s.' % (name, value))
 
 
-def set_max_depth(frame):
+def set_best_depth(frame):
     for name, value in FRAME_CHOICES.items():
         assign_string(frame, name, value)
     frame.sld_ipd_offset.SetValue(1)
@@ -52,15 +52,23 @@ def set_max_depth(frame):
     frame.update_controls()
     for name, value in FRAME_CHOICES.items():
         if str(getattr(frame, name).GetValue()) != value:
-            raise RuntimeError('IW3 changed the requested Max Depth setting %s.' % name)
+            raise RuntimeError('IW3 changed the requested Best Depth setting %s.' % name)
     for name, value in CHECKS.items():
         if bool(getattr(frame, name).GetValue()) != value:
-            raise RuntimeError('IW3 changed the requested Max Depth setting %s.' % name)
+            raise RuntimeError('IW3 changed the requested Best Depth setting %s.' % name)
     if frame.sld_ipd_offset.GetValue() != 1:
-        raise RuntimeError('IW3 changed the requested Max Depth eye separation.')
+        raise RuntimeError('IW3 changed the requested Best Depth eye separation.')
     for name, value in VIDEO_CHOICES.items():
         if str(getattr(frame.grp_video, name).GetValue()) != value:
             raise RuntimeError('IW3 changed the requested encoding setting %s.' % name)
+
+
+def ensure_best_depth_preset(frame, preset_dir):
+    # Preserve existing user presets, including a user-created Best Depth.
+    if not (preset_dir / 'Best Depth.cfg').exists():
+        set_best_depth(frame)
+        frame.save_preset('Best Depth')
+        frame.cbo_app_preset.SetValue('Best Depth')
 
 
 def main():
@@ -78,12 +86,7 @@ def main():
     def init_with_video_defaults(frame, *args, **kwargs):
         original_init(frame, *args, **kwargs)
         frame.SetTitle('Inject Z — IW3 Video Conversion')
-        preset = video_dir / 'presets' / 'Max Depth.cfg'
-        if not preset.exists():
-            # Save a default only if the installed IW3 accepts every mapped value.
-            set_max_depth(frame)
-            frame.save_preset('Max Depth')
-            frame.cbo_app_preset.SetValue('Max Depth')
+        ensure_best_depth_preset(frame, video_dir / 'presets')
 
     gui.MainFrame.__init__ = init_with_video_defaults
     gui.main()
