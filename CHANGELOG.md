@@ -1,3 +1,8 @@
+# 0.3.38 — Installation reliability
+
+- Correct IW3 Python import setup and repair invalid upstream GUI spans in the new checkout.
+- Check for FFmpeg before installation and direct new users to current source.
+
 # 0.3.37 — Best Depth video preset
 
 - Use 1.7 strength and leave Inpaint Max Width blank in the new Best Depth preset. Existing presets are preserved.

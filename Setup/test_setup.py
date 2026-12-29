@@ -23,6 +23,36 @@ class SetupTests(unittest.TestCase):
             self.assertEqual(sentinel.read_text(), 'KEEP MY APP')
             self.assertEqual(list(root.iterdir()), [sentinel])
 
+    def test_only_invalid_layout_span_is_repaired(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            gui = Path(temporary) / 'gui.py'
+            original = ("layout.Add(widget, (0, 1), (0, 2))\n"
+                        "layout.Add(other, pos=(0, 2), span=(0, 3))\n"
+                        "layout.Add(good, (0, 0), (1, 3))\n"
+                        "other.Add(unrelated, (0, 1), (0, 2))\n")
+            gui.write_text(original)
+            self.assertEqual(worker.fix_iw3_zero_spans(gui), 2)
+            updated = gui.read_text()
+            self.assertIn("layout.Add(widget, (0, 1), (1, 2))", updated)
+            self.assertIn("pos=(0, 2), span=(1, 3)", updated)
+            self.assertIn("layout.Add(good, (0, 0), (1, 3))", updated)
+            self.assertIn("other.Add(unrelated, (0, 1), (0, 2))", updated)
+            self.assertEqual((gui.parent / 'gui.py.injectz-original').read_text(), original)
+            self.assertEqual(worker.fix_iw3_zero_spans(gui), 0)
+
+    def test_resolve_defaults_adds_checkout_to_python_path(self):
+        import os, subprocess, sys
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / 'iw3').mkdir()
+            (root / 'iw3/__init__.py').write_text('')
+            (root / 'iw3/utils.py').write_text("import argparse\ndef create_parser(required_true=False):\n return argparse.ArgumentParser()\n")
+            settings = root / 'settings.json'
+            settings.write_text('[]')
+            script = Path(__file__).with_name('resolve_defaults.py')
+            env = dict(os.environ); env.pop('PYTHONPATH', None)
+            subprocess.run([sys.executable, str(script), str(settings), str(settings)], cwd=root, env=env, check=True)
+
     def test_model_hash_must_match_before_install(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

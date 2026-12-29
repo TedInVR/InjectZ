@@ -1,5 +1,6 @@
 """First-install preview. Existing installations are never overwritten."""
 import argparse
+import ast
 import hashlib
 import json
 import os
@@ -50,6 +51,46 @@ def download_verified(url, target, digest):
         raise RuntimeError('SHARP checkpoint checksum mismatch. Partial download retained; not installed.')
     partial.rename(target)
 
+def fix_iw3_zero_spans(gui_path):
+    """Fix invalid GridBagSizer.Add spans in the newly cloned IW3 checkout.
+
+    Only the explicit span argument of layout.Add is touched; coordinates and
+    unrelated tuples remain intact. Reject unknown forms instead of guessing.
+    """
+    original = gui_path.read_text(encoding='utf-8')
+    tree = ast.parse(original)
+    lines = original.splitlines(keepends=True)
+    offsets = []
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr == 'Add' and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == 'layout'):
+            continue
+        spans = [k.value for k in node.keywords if k.arg == 'span']
+        if len(node.args) >= 3:
+            spans.append(node.args[2])
+        for span in spans:
+            if (isinstance(span, ast.Tuple) and len(span.elts) == 2
+                    and isinstance(span.elts[0], ast.Constant) and span.elts[0].value == 0
+                    and isinstance(span.elts[1], ast.Constant) and isinstance(span.elts[1].value, int)
+                    and span.elts[1].value > 0):
+                first = span.elts[0]
+                offsets.append((first.lineno - 1, first.col_offset, first.end_col_offset))
+    for row, start, end in sorted(offsets, reverse=True):
+        line = lines[row]
+        if line[start:end] != '0':
+            raise RuntimeError('Cannot safely adjust IW3 layout; setup stopped.')
+        lines[row] = line[:start] + '1' + line[end:]
+    if offsets:
+        updated = ''.join(lines)
+        ast.parse(updated)
+        backup = gui_path.with_name('gui.py.injectz-original')
+        if backup.exists():
+            raise RuntimeError('IW3 compatibility backup already exists; setup stopped.')
+        backup.write_text(original, encoding='utf-8')
+        gui_path.write_text(updated, encoding='utf-8')
+    return len(offsets)
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--repo', required=True, type=Path)
@@ -87,6 +128,8 @@ def main():
         iw3root = root / 'Development/IW3'
         nunif = iw3root / 'nunif'
         run(['/usr/bin/git', 'clone', '--depth', '1', 'https://github.com/nagadomi/nunif.git', nunif])
+        fixed = fix_iw3_zero_spans(nunif / 'iw3/gui.py')
+        print(f'Checked IW3 GUI compatibility: corrected {fixed} invalid layout spans.', flush=True)
         run([args.iw3_python, '-m', 'venv', iw3root / 'python'])
         iwpython = iw3root / 'python/bin/python'
         run([iwpython, '-m', 'pip', 'install', '--upgrade', 'pip'])

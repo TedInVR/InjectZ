@@ -1,4 +1,6 @@
 import json,pathlib,sys
+# Python sets sys.path[0] to this script’s directory, not the IW3 checkout.
+sys.path.insert(0, str(pathlib.Path.cwd()))
 from iw3.utils import create_parser
 rows=json.loads(pathlib.Path(sys.argv[1]).read_text())
 parser=create_parser(required_true=False)

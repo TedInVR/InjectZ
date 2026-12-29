@@ -35,6 +35,9 @@ Apple developer tools: MISSING — choose step 2"; fi
 Python $v: found"; else report="$report
 Python $v: MISSING — choose step 3"; fi
   done
+  if command -v ffmpeg >/dev/null 2>&1 || [[ -x /opt/homebrew/bin/ffmpeg || -x /usr/local/bin/ffmpeg ]]; then report="$report
+FFmpeg: found"; else report="$report
+FFmpeg: MISSING — needed for SHARP output; install FFmpeg before converting"; fi
   if [[ -e "$HOME/InjectZ" ]]; then report="$report
 Existing ~/InjectZ folder detected: automatic installation is blocked to preserve it."; else report="$report
 No existing installation folder: new setup is available."; fi
@@ -72,9 +75,14 @@ APPLESCRIPT
    [[ "$answer" == 'My use complies' ]] || continue
    sharp=yes
   fi
-  say 'Installation will now run in Terminal. Downloads and compilation can take a while and require several gigabytes. Keep this window open. You will choose and download IW3 models through the upstream IW3 interface afterward. A failure is recorded in a setup log and will not be reported as success.' >/dev/null
+  if [[ "$sharp" == yes ]] && ! command -v ffmpeg >/dev/null 2>&1 && [[ ! -x /opt/homebrew/bin/ffmpeg && ! -x /usr/local/bin/ffmpeg ]]; then
+   say 'FFmpeg was not found. SHARP conversion requires it. Install FFmpeg through a trusted source, such as Homebrew, then return and check prerequisites again. No software has been installed or changed by this check.' >/dev/null
+   /usr/bin/open 'https://formulae.brew.sh/formula/ffmpeg'
+   continue
+  fi
+  say 'Installation will now run in Terminal. Downloads and compilation can take a while and require several gigabytes. Keep this window open. IW3 photo models can be selected inside Inject Z after installation. The optional upstream IW3 interface is also available for model setup. A failure is recorded in a setup log and will not be reported as success.' >/dev/null
   if "$pysharp" "$repo/Setup/install_new.py" --repo "$repo" --iw3-python "$pyiw3" --sharp "$sharp"; then
-   say 'Source and runtime installation completed. Next: open the IW3 model setup guide in the installation folder and run DOWNLOAD_IW3_MODELS.command. For Reframe, use step 6. A successful installation check is not yet proof that every conversion engine works; test one photo before relying on this preview.' >/dev/null
+   say 'Source and runtime installation completed. Next: open Inject Z and select IW3 to see its model choices. You can also use the IW3 model setup guide in the installation folder. For Reframe, use step 6. A successful installation check is not yet proof that every conversion engine works; test one photo before relying on this preview.' >/dev/null
   else
    say 'Setup stopped. The Terminal window contains the error. Any partially prepared ~/InjectZ folder was left in place for inspection; it has not been opened as a finished app. Save the setup log and ask for help before deleting anything.' >/dev/null
   fi ;;

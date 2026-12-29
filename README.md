@@ -6,7 +6,7 @@ Final images are saved beside the source photograph and displayed using Finder Q
 
 Inject Z was vibe-coded with ChatGPT. In plain English, I described what I wanted the app to do, and ChatGPT helped write and revise the code. Development and testing are ongoing.
 
-**Current release: [Inject Z 0.3.0](https://github.com/TedInVR/InjectZ/releases/tag/v0.3.0).** Download **InjectZ-0.3.0.zip** from the release’s Assets section.
+**New installation:** Download the [current main-branch ZIP](https://github.com/TedInVR/InjectZ/archive/refs/heads/main.zip), unzip it, and open **START_HERE.command**. The older 0.3.0 ZIP on the Releases page is outdated and does not contain the latest features. This is an experimental source-based installer, not a notarized Mac app.
 
 **New to Inject Z?** Read the [User Guide](Docs/USER_GUIDE.md) for step-by-step instructions, including the SHARP Manual Depth Editor.
 
@@ -14,7 +14,9 @@ For a brief video introducing you to Inject Z, check out YouTube: https://www.yo
 
 ## Latest source changes
 
-The main branch now includes completion audio alerts, the photo drag-to-launch fix, and a direct full-width Quick Look preview. These source changes are newer than the **0.3.0 release ZIP**; they are not yet a separately published release.
+The main branch includes wigglegrams, presets, completion audio alerts, and the current installer. These changes are newer than the **0.3.0 release ZIP**; they are not yet a separately published release.
+
+The old GitHub release remains available for historical reference; its download is not the current version.
 
 **Completion audio alerts:** Import your own recordings through **Inject Z → Audio Alerts…**. Enable favorites, preview them, or turn alerts off. After a successful regular conversion, one selected recording plays from a persistent shuffled cycle. Includes 46 completion melodies created and supplied by Ted Whitten. See [Audio alerts](Docs/AUDIO_ALERTS.md).
 
@@ -24,7 +26,7 @@ The main branch now includes completion audio alerts, the photo drag-to-launch f
 - **IW3:** Depth-map-based conversion with a choice of depth models, strengths from 1 to 6, and advanced photo settings with explanations.
 - **Apple Photos Reframe:** Automation of the Reframe feature in the Photos editing tools, using a separate working Photos library.
 
-Inject Z currently converts **photos, not videos**. Upstream IW3 supports video conversion separately.
+Inject Z also opens an IW3 video conversion window when IW3 is selected.
 
 ## Computer requirements
 
@@ -39,12 +41,12 @@ Developed and tested on an M2 Max MacBook Pro with 64 GB of memory. Minimum memo
 
 ## Download and installation
 
-Get the current package from [Releases](https://github.com/TedInVR/InjectZ/releases/latest). Under **Assets**, download **InjectZ-0.3.0.zip** and unzip it. This is a source-based package: setup builds the app on your Mac and downloads dependencies/models separately. It is not a self-contained, notarized app download.
+Download the [current main-branch ZIP](https://github.com/TedInVR/InjectZ/archive/refs/heads/main.zip) and unzip it. Do not use the older 0.3.0 release ZIP for a new install. This is a source-based package: setup builds the app on your Mac and downloads dependencies/models separately. It is not a self-contained, notarized app download.
 
 ### Updating an existing installation
 
 1. Finish any conversions and quit Inject Z with **Command-Q**.
-2. Open the unzipped release folder and double-click **UPDATE_EXISTING.command**. Keep Terminal open until it reports success.
+2. Open the current main-branch folder and double-click **Setup/ENABLE_APP_UPDATES.command**. Keep Terminal open until it reports success.
 3. Reopen **~/InjectZ/InjectZ.app** and check **About Inject Z** for the new version.
 
 The updater creates a backup and updates the app plus support scripts. It preserves installed Python environments, AI models and saved depth-editor sessions. A certificate-signed installation requires its original signing certificate and private key to remain available. Ad-hoc-signed installations may need permission approval again after rebuilding.
@@ -53,7 +55,7 @@ The 0.3.0 update has been tested on the developer’s existing installation. A c
 
 ### First-time guided setup
 
-1. Open the unzipped release folder and double-click **START_HERE.command**. This opens Terminal and normal Mac dialogs. Keep Terminal open while setup runs.
+1. Open the unzipped main-branch folder and double-click **START_HERE.command**. This opens Terminal and normal Mac dialogs. Keep Terminal open while setup runs.
 2. **macOS may block the initial attempt.** For a downloaded command you trust, go to **System Settings → Privacy & Security**, scroll to the Security section, and look for **Open Anyway**. Follow the prompts, using your password or Touch ID if requested, then continue setup.
 3. Choose **1. Check prerequisites**.
 4. If anything is missing, use **2. Get Apple developer tools** and **3. Get Python 3.13 and 3.12**. Finish the official installers, then check again.
@@ -65,9 +67,9 @@ Installation is in **~/InjectZ**, inside your home folder. The app is **~/Inject
 
 **An existing ~/InjectZ folder blocks first-time setup.** Use UPDATE_EXISTING.command to update a working installation. Do not delete your existing folder to bypass this check.
 
-### Manual and automatic app updates (new source version 0.3.1)
+### Manual and automatic app updates
 
-The main branch now adds **Inject Z → Check for Updates…** with verified
+The main branch includes **Inject Z → Check for Updates…** with verified
 in-app download/preparation and **Automatically Update While Closed**.
 Automatic updates check this source repository about every 15 minutes while
 logged in and install only when Inject Z and its engine/editor workers are
@@ -184,7 +186,7 @@ Keep the Terminal error and **~/InjectZ/SETUP_LOG.txt**. A partial installation 
 
 This preview uses developer ad-hoc signing rather than a notarized public release. Permission approval may need to be repeated after rebuilding. Upstream changes can also cause installation incompatibilities. See [Guided setup details](SETUP_PREVIEW.md) for current limitations.
 
-## Current release: 0.3.0
+## Historical release: 0.3.0
 
 Released October 6, 2026, from a source snapshot collected from the working installation that day. The app now reports **0.3.0**, matching the GitHub release tag **v0.3.0**.
 
@@ -198,7 +200,7 @@ For technical details, see [developer setup](Docs/SETUP.md), [architecture](Docs
 |---|---|
 | START_HERE.command | First-time guided setup launcher |
 | UPDATE_EXISTING.command | Updates an existing installation with backup and rollback |
-| VERSION | Current release version |
+| VERSION | Historical snapshot version, not the main-branch update version |
 | App | Swift AppKit GUI |
 | SHARP | Prediction wrapper, stereo renderer, optional edge softening |
 | SHARPDepthEditor | Manual editor interface, selection tools, depth adjustments and background repair |

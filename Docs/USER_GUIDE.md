@@ -430,3 +430,6 @@ The same explanations are available from the circled question marks in the edito
 
 **Include in merge** — Marks this saved change for Merge Checked Changes. It does not enable or disable the change’s effect. Apply in next render controls whether it affects the output.
 
+
+
+For new installations, download the current main-branch ZIP linked in the repository README rather than the older 0.3.0 GitHub release. Setup checks for FFmpeg, which is needed for SHARP output; if missing, install it from a trusted source before continuing. The installer remains a source-based preview and a clean-Mac install has not yet been verified.

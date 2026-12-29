@@ -235,3 +235,6 @@ The guided installer is a preview, model licenses differ, and conversions are AI
 ## App updates
 
 Choose **Help → Check for Updates…** to check for and install updates; the same command is also in the **Inject Z** menu. **Automatically Update While Closed** appears in both menus and controls the same setting. Finish a conversion and save or close the depth editor before installing an update. Models, runtimes, settings, saved sessions and the icon are retained. For troubleshooting, see `~/InjectZ/Updates/update.log` and `automatic.log`.
+
+
+For new installations, download the current main-branch ZIP linked in the repository README rather than the older 0.3.0 GitHub release. Setup checks for FFmpeg, which is needed for SHARP output; if missing, install it from a trusted source before continuing. The installer remains a source-based preview and a clean-Mac install has not yet been verified.
