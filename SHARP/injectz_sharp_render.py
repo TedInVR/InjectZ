@@ -138,8 +138,8 @@ p.add_argument("--wiggle-pivot-request", type=Path)
 a = p.parse_args()
 if not 0.5 <= a.edge_soften_radius <= 6 or not 0 <= a.edge_soften_strength <= 1:
     p.error("Edge radius must be 0.5–6 pixels and strength must be 0–1.")
-if not 0 <= a.wiggle_frames <= 60 or not 1 <= a.wiggle_fps <= 60:
-    p.error("Intermediate frames must be 0–60 and playback speed 1–60 fps.")
+if not 0 <= a.wiggle_frames <= 120 or not 1 <= a.wiggle_fps <= 60:
+    p.error("Intermediate frames must be 0–120 and playback speed 1–60 fps.")
 if not math.isfinite(a.wiggle_zoom_strength) or not 0 < a.wiggle_zoom_strength <= .6:
     p.error("Zoom strength must be greater than zero and no more than 0.6.")
 

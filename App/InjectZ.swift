@@ -108,6 +108,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var borderColor: NSColorWell!
     var cornersPopup: NSPopUpButton!
     var presetPopup: NSPopUpButton!
+    var lenticularSection: NSView!
+    var lenticularEnabled: NSButton!
+    var lenticularJPEG: NSButton!
+    var lenticularReverse: NSButton!
+    var lenticularWidth: NSTextField!
+    var lenticularHeight: NSTextField!
+    var lenticularAngle: NSTextField!
+    var lenticularDistance: NSTextField!
+    var lenticularPitch: NSTextField!
+    var lenticularPhase: NSTextField!
+    var lenticularPPI: NSPopUpButton!
+    var lenticularViews: NSPopUpButton!
     var wiggleOption: NSButton!
     var wiggleViews: NSButton!
     var wiggleStereo: NSButton!
@@ -606,7 +618,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let framesLabel = NSTextField(labelWithString: "Middle frames")
         inSection(framesLabel, 290, 78, 100)
         wiggleFrames = NSPopUpButton(frame: .zero)
-        wiggleFrames.addItems(withTitles: ["4", "8", "16", "20", "24", "25", "32", "48", "50", "60"]); wiggleFrames.selectItem(withTitle: "60")
+        wiggleFrames.addItems(withTitles: ["4", "8", "16", "20", "24", "25", "32", "48", "50", "60", "80", "100", "120"]); wiggleFrames.selectItem(withTitle: "60")
         wiggleFrames.toolTip = "The exported sequence includes both end views in addition to these middle views."
         inSection(wiggleFrames, 390, 75, 62, 30)
         wiggleFPS = NSPopUpButton(frame: .zero)
@@ -713,8 +725,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         inSharp(wiggleViews, 20, 22, 260)
         inSharp(wiggleStereo, 285, 22, 115)
         inSharp(wiggleStereoDepth, 405, 18, 140, 30)
+        lenticularSection = NSView(frame: NSRect(x: 0, y: 0, width: 560, height: 190))
+        c.addSubview(lenticularSection)
+        func inLenticular(_ view: NSView, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat = 25) {
+            view.frame = NSRect(x: x, y: y, width: w, height: h); lenticularSection.addSubview(view)
+        }
+        lenticularEnabled = NSButton(checkboxWithTitle: "Lenticular Export (PNG)", target: nil, action: nil)
+        lenticularEnabled.font = .boldSystemFont(ofSize: 13)
+        lenticularEnabled.toolTip = "Produces an experimental interlaced PNG for vertical 3D lenses. Validate pitch and phase with a physical test print. Angle and distance are recorded, not used to choose view count."
+        inLenticular(lenticularEnabled, 15, 155, 230)
+        lenticularJPEG = NSButton(checkboxWithTitle: "Also export JPEG views", target: nil, action: nil)
+        inLenticular(lenticularJPEG, 275, 155, 230)
+        func field(_ label: String, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat = 75) -> NSTextField {
+            let text = NSTextField(labelWithString: label); inLenticular(text, x, y + 3, width)
+            let input = NSTextField(frame: .zero); inLenticular(input, x + width, y, 58, 25); return input
+        }
+        lenticularWidth = field("Width (in)", 15, 120)
+        lenticularHeight = field("Height (in)", 160, 120)
+        lenticularPitch = field("Tested LPI", 310, 120, 85)
+        lenticularAngle = field("Angle (°)", 15, 86)
+        lenticularDistance = field("Distance (in)", 160, 86, 85)
+        lenticularPhase = field("Phase 0–1", 310, 86, 85); lenticularPhase.stringValue = "0"
+        let ppiLabel = NSTextField(labelWithString: "PPI"); inLenticular(ppiLabel, 15, 50, 35)
+        lenticularPPI = NSPopUpButton(frame: .zero); lenticularPPI.addItems(withTitles: ["600", "720", "1200", "1440"]); lenticularPPI.selectItem(withTitle: "720"); inLenticular(lenticularPPI, 50, 47, 85, 30)
+        let viewsLabel = NSTextField(labelWithString: "Views"); inLenticular(viewsLabel, 160, 50, 55)
+        lenticularViews = NSPopUpButton(frame: .zero); lenticularViews.toolTip = "Choose how many evenly spaced views to interlace; must not exceed PPI / tested LPI. Angle and distance do not choose this automatically."; lenticularViews.addItems(withTitles: ["2", "4", "6", "8", "10", "12", "16", "20", "24", "32", "48", "50", "60", "80", "100", "120"]); lenticularViews.selectItem(withTitle: "8"); inLenticular(lenticularViews, 215, 47, 75, 30)
+        lenticularReverse = NSButton(checkboxWithTitle: "Reverse views", target: nil, action: nil); inLenticular(lenticularReverse, 310, 50, 150)
+        let info = NSTextField(labelWithString: "Side-to-side views • Print at actual size • Pitch test required")
+        info.font = .systemFont(ofSize: 11); info.textColor = .secondaryLabelColor
+        inLenticular(info, 15, 15, 525)
+        lenticularSection.isHidden = true
         sharpOptionsSection.isHidden = true
-        for section in [additionalSection!, sharpOptionsSection!] {
+        for section in [additionalSection!, sharpOptionsSection!, lenticularSection!] {
             section.wantsLayer = true
             section.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.14).cgColor
             section.layer?.cornerRadius = 8
@@ -751,6 +793,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let exportHeight: CGFloat = additionalExpanded ? 150 : 0
         let wiggleHeight: CGFloat = isSharp && sharpOptionsExpanded ? 160 : 0
         let edgeHeight: CGFloat = isSharp && edgeExpanded ? 138 : 0
+        let lenticularHeight: CGFloat = isSharp && sharpOptionsExpanded ? 190 : 0
         var y: CGFloat = 150
         additionalSection.frame = NSRect(x: 20, y: y, width: 560, height: 150)
         additionalSection.isHidden = !additionalExpanded
@@ -758,6 +801,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         additionalToggle.frame = NSRect(x: 25, y: y, width: 245, height: 27)
         additionalToggle.title = additionalExpanded ? "▾ Additional Export Options" : "▸ Additional Export Options"
         y += 30
+        lenticularSection.frame = NSRect(x: 20, y: y, width: 560, height: 190)
+        lenticularSection.isHidden = lenticularHeight == 0
+        y += lenticularHeight
         sharpOptionsSection.frame = NSRect(x: 20, y: y, width: 560, height: 160)
         sharpOptionsSection.isHidden = wiggleHeight == 0
         y += wiggleHeight
@@ -771,7 +817,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sharpEdgesButton.frame = NSRect(x: 25, y: y, width: 245, height: 27)
         sharpEdgesButton.title = edgeExpanded ? "▾ Edge Softening" : "▸ Edge Softening"
         sharpEdgesButton.isHidden = !isSharp
-        let extra = exportHeight + wiggleHeight + edgeHeight
+        let extra = exportHeight + wiggleHeight + lenticularHeight + edgeHeight
         for (view, base) in zip(elevatedViews, elevatedBaseline) {
             view.setFrameOrigin(NSPoint(x: base.x, y: base.y + extra))
         }
@@ -852,6 +898,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "soften": softenSharpEdges?.state == .on,
             "edgeRadius": edgeRadius?.doubleValue ?? 2,
             "edgeStrength": edgeStrength?.doubleValue ?? 0.35,
+            "lenticular": lenticularEnabled.state == .on,
+            "lenticularJPEG": lenticularJPEG.state == .on,
+            "lenticularReverse": lenticularReverse.state == .on,
+            "lenticularWidth": lenticularWidth.stringValue,
+            "lenticularHeight": lenticularHeight.stringValue,
+            "lenticularAngle": lenticularAngle.stringValue,
+            "lenticularDistance": lenticularDistance.stringValue,
+            "lenticularPitch": lenticularPitch.stringValue,
+            "lenticularPhase": lenticularPhase.stringValue,
+            "lenticularPPI": lenticularPPI.titleOfSelectedItem ?? "720",
+            "lenticularViews": lenticularViews.titleOfSelectedItem ?? "8",
             "wiggle": wiggleOption.state == .on,
             "wiggleViews": wiggleViews.state == .on,
             "wiggleStereo": wiggleStereo.state == .on,
@@ -911,6 +968,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         softenSharpEdges?.state = (p["soften"] as? Bool ?? false) ? .on : .off
         edgeRadius?.doubleValue = p["edgeRadius"] as? Double ?? 2
         edgeStrength?.doubleValue = p["edgeStrength"] as? Double ?? 0.35
+        lenticularEnabled.state = (p["lenticular"] as? Bool ?? false) ? .on : .off
+        lenticularJPEG.state = (p["lenticularJPEG"] as? Bool ?? false) ? .on : .off
+        lenticularReverse.state = (p["lenticularReverse"] as? Bool ?? false) ? .on : .off
+        lenticularWidth.stringValue = p["lenticularWidth"] as? String ?? ""
+        lenticularHeight.stringValue = p["lenticularHeight"] as? String ?? ""
+        lenticularAngle.stringValue = p["lenticularAngle"] as? String ?? ""
+        lenticularDistance.stringValue = p["lenticularDistance"] as? String ?? ""
+        lenticularPitch.stringValue = p["lenticularPitch"] as? String ?? ""
+        lenticularPhase.stringValue = p["lenticularPhase"] as? String ?? "0"
+        lenticularPPI.selectItem(withTitle: p["lenticularPPI"] as? String ?? "720")
+        lenticularViews.selectItem(withTitle: p["lenticularViews"] as? String ?? "8")
         wiggleOption.state = (p["wiggle"] as? Bool ?? false) ? .on : .off
         wiggleViews.state = (p["wiggleViews"] as? Bool ?? false) ? .on : .off
         wiggleStereo.state = (p["wiggleStereo"] as? Bool ?? false) ? .on : .off
@@ -1777,7 +1845,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let wantsAnimation = enginePopup.indexOfSelectedItem == 0 && wiggleOption.state == .on && !depthMapOnly
         let wantsViews = enginePopup.indexOfSelectedItem == 0 && wiggleViews.state == .on && !depthMapOnly
         let wantsStereoAnimation = enginePopup.indexOfSelectedItem == 0 && wiggleStereo.state == .on && !depthMapOnly
-        let wantsWiggle = wantsAnimation || wantsViews || wantsStereoAnimation
+        let wantsLenticular = enginePopup.indexOfSelectedItem == 0 && lenticularEnabled.state == .on && !depthMapOnly
+        let wantsWiggle = wantsAnimation || wantsViews || wantsStereoAnimation || wantsLenticular
+        var lenticularArguments: [String] = []
+        let wantsLenticularJPEG = wantsLenticular && lenticularJPEG.state == .on
+        if wantsLenticular {
+            guard wiggleMotion.indexOfSelectedItem == 0 else {
+                statusLabel.stringValue = "Lenticular export needs Side to Side motion."; return
+            }
+            guard let width = Double(lenticularWidth.stringValue), let height = Double(lenticularHeight.stringValue),
+                  let angle = Double(lenticularAngle.stringValue), let distance = Double(lenticularDistance.stringValue),
+                  let pitch = Double(lenticularPitch.stringValue), let phase = Double(lenticularPhase.stringValue),
+                  let ppi = Int(lenticularPPI.titleOfSelectedItem ?? ""), let count = Int(lenticularViews.titleOfSelectedItem ?? ""),
+                  [width, height, angle, distance, pitch, phase].allSatisfy({ $0.isFinite }),
+                  width > 0, width <= 40, height > 0, height <= 40, angle > 0, angle <= 180,
+                  distance > 0, distance <= 1000, pitch > 0, pitch <= 200, phase >= 0, phase < 1,
+                  Double(count) <= floor(Double(ppi) / pitch),
+                  count <= (Int(wiggleFrames.titleOfSelectedItem ?? "0") ?? 0) + 2,
+                  width * height * Double(ppi) * Double(ppi) <= 300_000_000 else {
+                statusLabel.stringValue = "Check lenticular settings: size, angle, distance, tested LPI, phase and view count."; return
+            }
+            lenticularArguments = ["--lenticular", "--lenticular-width", String(width), "--lenticular-height", String(height),
+                                  "--lenticular-angle", String(angle), "--lenticular-distance", String(distance),
+                                  "--lenticular-lpi", String(pitch), "--lenticular-ppi", String(ppi),
+                                  "--lenticular-count", String(count), "--lenticular-phase", String(phase)]
+            if lenticularReverse.state == .on { lenticularArguments.append("--lenticular-reverse") }
+            if wantsLenticularJPEG { lenticularArguments.append("--lenticular-jpegs") }
+        }
         var workingPhoto = originalPhoto
         var importedOutputs: [URL] = []
         if let inputFormat = stereoInputFormat {
@@ -1915,7 +2009,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if wiggleCard.state == .on {
                     args += ["--wiggle-card-color", cardColorHex(), "--wiggle-card-title", wiggleCardTitle.stringValue]
                 }
-                if wantsViews { args.append("--export-wiggle-views") }
+                if wantsViews || wantsLenticular { args.append("--export-wiggle-views") }
+                args += lenticularArguments
                 if wantsStereoAnimation { args += ["--wiggle-stereo", "--wiggle-stereo-separation", ["0.02", "0.04", "0.06", "0.10", "0.12"][max(0, wiggleStereoDepth.indexOfSelectedItem)]] }
                 if !wantsAnimation { args.append("--no-wiggle-video") }
                 if !zoomMode { args += ["--wiggle-pivot-request", outputDir.appendingPathComponent("wiggle-pivot.request").path] }
@@ -2105,6 +2200,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                     do { try fm.copyItem(at: video, to: destination); result = destination }
                                     catch { completionNote += " (stereo video could not be copied to the photo folder)" }
                                 } else { completionNote += " (stereo video output was not found)" }
+                            }
+                            if wantsLenticular {
+                                let image = outputDir.appendingPathComponent("\(stem)_InjectZ_SHARP_Lenticular_Baseline\(baseline).png")
+                                let destination = unusedDestination("\(originalPhoto.deletingPathExtension().lastPathComponent)_InjectZ_SHARP_Lenticular_Depth\(baseline)", "png")
+                                if fm.fileExists(atPath: image.path) {
+                                    do { try fm.copyItem(at: image, to: destination); if result == nil { result = destination } }
+                                    catch { completionNote += " (lenticular PNG could not be copied)" }
+                                } else { completionNote += " (lenticular PNG was not found)" }
+                                if wantsLenticularJPEG {
+                                    let folder = outputDir.appendingPathComponent("\(stem)_InjectZ_SHARP_LenticularJPEG_Baseline\(baseline)", isDirectory: true)
+                                    var target = photoFolder.appendingPathComponent("\(originalPhoto.deletingPathExtension().lastPathComponent)_Lenticular_JPEG_Views", isDirectory: true)
+                                    var number = 2
+                                    while fm.fileExists(atPath: target.path) { target = photoFolder.appendingPathComponent("\(originalPhoto.deletingPathExtension().lastPathComponent)_Lenticular_JPEG_Views_\(number)", isDirectory: true); number += 1 }
+                                    do { try fm.copyItem(at: folder, to: target) } catch { completionNote += " (JPEG views could not be copied)" }
+                                }
                             }
                             if wantsViews {
                                 let views = outputDir.appendingPathComponent("\(stem)_InjectZ_SHARP_Views_Baseline\(baseline)", isDirectory: true)

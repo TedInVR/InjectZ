@@ -1,3 +1,8 @@
+# 0.3.39 — Experimental lenticular export
+
+- Interlace SHARP side-to-side views into a calibrated PNG, with optional JPEG views and print controls.
+- Allow up to 120 middle frames.
+
 # 0.3.38 — Installation reliability
 
 - Correct IW3 Python import setup and repair invalid upstream GUI spans in the new checkout.

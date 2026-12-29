@@ -47,6 +47,17 @@ def main():
     p.add_argument("--wiggle-stereo",action="store_true")
     p.add_argument("--wiggle-stereo-separation",type=float,default=0.04)
     p.add_argument("--wiggle-pivot-request",type=Path)
+    p.add_argument("--lenticular",action="store_true")
+    p.add_argument("--lenticular-width",type=float)
+    p.add_argument("--lenticular-height",type=float)
+    p.add_argument("--lenticular-ppi",type=int)
+    p.add_argument("--lenticular-lpi",type=float)
+    p.add_argument("--lenticular-angle",type=float)
+    p.add_argument("--lenticular-distance",type=float)
+    p.add_argument("--lenticular-count",type=int)
+    p.add_argument("--lenticular-phase",type=float,default=0)
+    p.add_argument("--lenticular-reverse",action="store_true")
+    p.add_argument("--lenticular-jpegs",action="store_true")
     a=p.parse_args()
 
     photo=a.photo.expanduser().resolve()
@@ -112,6 +123,18 @@ def main():
         cmd += ["--soften-depth-edges", "--edge-soften-radius", str(a.edge_soften_radius),
                 "--edge-soften-strength", str(a.edge_soften_strength)]
     run(cmd,env)
+    if a.lenticular:
+        viewdir=out/f"{photo.stem}_InjectZ_SHARP_Views_Baseline{baseline:.3f}"
+        image=out/f"{photo.stem}_InjectZ_SHARP_Lenticular_Baseline{baseline:.3f}.png"
+        helper=INJECTZ_DIR/"lenticular_export.py"
+        args=[RUNTIME_PYTHON,helper,"--views",viewdir,"--output",image,
+              "--width-in",a.lenticular_width,"--height-in",a.lenticular_height,
+              "--ppi",a.lenticular_ppi,"--lpi",a.lenticular_lpi,
+              "--angle",a.lenticular_angle,"--distance-in",a.lenticular_distance,
+              "--count",a.lenticular_count,"--phase",a.lenticular_phase]
+        if a.lenticular_reverse: args.append("--reverse")
+        if a.lenticular_jpegs: args += ["--jpeg-dir",out/f"{photo.stem}_InjectZ_SHARP_LenticularJPEG_Baseline{baseline:.3f}"]
+        run(args,env)
     print("\nInjectZ conversion complete.")
 
 if __name__=="__main__":
