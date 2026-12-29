@@ -612,7 +612,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let cornerLabel = NSTextField(labelWithString: "Corners")
         inSection(cornerLabel, 260, 112, 70)
         inSection(cornersPopup, 330, 109, 215, 30)
-        wiggleOption = NSButton(checkboxWithTitle: "Create wigglegram", target: nil, action: nil)
+        wiggleOption = NSButton(checkboxWithTitle: "Create Multi-Frame Wigglegram", target: nil, action: nil)
         wiggleOption.toolTip = "For an imported stereo pair SHARP reconstructs the left eye; the wigglegram does not use the right eye."
         inSection(wiggleOption, 20, 78, 270)
         let framesLabel = NSTextField(labelWithString: "Middle frames")
@@ -731,7 +731,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             view.frame = NSRect(x: x, y: y, width: w, height: h); lenticularSection.addSubview(view)
         }
         lenticularEnabled = NSButton(checkboxWithTitle: "Lenticular Export (PNG)", target: nil, action: nil)
-        lenticularEnabled.font = .boldSystemFont(ofSize: 13)
         lenticularEnabled.toolTip = "Produces an experimental interlaced PNG for vertical 3D lenses. Validate pitch and phase with a physical test print. Angle and distance are recorded, not used to choose view count."
         inLenticular(lenticularEnabled, 15, 155, 230)
         lenticularJPEG = NSButton(checkboxWithTitle: "Also export JPEG views", target: nil, action: nil)
@@ -775,7 +774,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         additionalToggle.frame = NSRect(x: 25, y: 150, width: 245, height: 27)
         additionalToggle.bezelStyle = .recessed
         c.addSubview(additionalToggle)
-        wiggleToggle = NSButton(title: "▸ Wigglegram", target: self, action: #selector(toggleSharpOptions))
+        wiggleToggle = NSButton(title: "▸ Wigglegram / Lenticular", target: self, action: #selector(toggleSharpOptions))
         wiggleToggle.bezelStyle = .recessed
         c.addSubview(wiggleToggle)
         sharpEdgesButton.bezelStyle = .recessed
@@ -794,6 +793,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let wiggleHeight: CGFloat = isSharp && sharpOptionsExpanded ? 160 : 0
         let edgeHeight: CGFloat = isSharp && edgeExpanded ? 138 : 0
         let lenticularHeight: CGFloat = isSharp && sharpOptionsExpanded ? 190 : 0
+        let lenticularGap: CGFloat = isSharp && sharpOptionsExpanded ? 8 : 0
         var y: CGFloat = 150
         additionalSection.frame = NSRect(x: 20, y: y, width: 560, height: 150)
         additionalSection.isHidden = !additionalExpanded
@@ -803,12 +803,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         y += 30
         lenticularSection.frame = NSRect(x: 20, y: y, width: 560, height: 190)
         lenticularSection.isHidden = lenticularHeight == 0
-        y += lenticularHeight
+        y += lenticularHeight + lenticularGap
         sharpOptionsSection.frame = NSRect(x: 20, y: y, width: 560, height: 160)
         sharpOptionsSection.isHidden = wiggleHeight == 0
         y += wiggleHeight
         wiggleToggle.frame = NSRect(x: 25, y: y, width: 245, height: 27)
-        wiggleToggle.title = sharpOptionsExpanded ? "▾ Wigglegram" : "▸ Wigglegram"
+        wiggleToggle.title = sharpOptionsExpanded ? "▾ Wigglegram / Lenticular" : "▸ Wigglegram / Lenticular"
         wiggleToggle.isHidden = !isSharp
         y += 30
         edgeSection.frame = NSRect(x: 20, y: y, width: 560, height: 138)
@@ -817,7 +817,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sharpEdgesButton.frame = NSRect(x: 25, y: y, width: 245, height: 27)
         sharpEdgesButton.title = edgeExpanded ? "▾ Edge Softening" : "▸ Edge Softening"
         sharpEdgesButton.isHidden = !isSharp
-        let extra = exportHeight + wiggleHeight + lenticularHeight + edgeHeight
+        let extra = exportHeight + wiggleHeight + lenticularHeight + lenticularGap + edgeHeight
         for (view, base) in zip(elevatedViews, elevatedBaseline) {
             view.setFrameOrigin(NSPoint(x: base.x, y: base.y + extra))
         }

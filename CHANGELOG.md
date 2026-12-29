@@ -1,3 +1,7 @@
+# 0.3.40 — Wigglegram and lenticular layout
+
+- Separate the two shaded areas and clarify the wigglegram controls.
+
 # 0.3.39 — Experimental lenticular export
 
 - Interlace SHARP side-to-side views into a calibrated PNG, with optional JPEG views and print controls.
