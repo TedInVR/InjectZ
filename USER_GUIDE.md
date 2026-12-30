@@ -15,7 +15,7 @@ This guide explains the current photo-conversion app. If you have not installed 
 7. Click **Convert** and wait for completion. If using Reframe, let the app operate Photos without clicking its controls or switching applications during processing.
 8. On success, the result is saved beside your original photograph and opened in an Inject Z preview window. Close the preview when finished.
 
-The app creates a separate result; it does not replace your original photograph. If a final output filename already exists, the app adds a number rather than overwriting it.
+The app creates a separate result; it does not replace your original photograph. If a final output filename already exists, the app adds a number rather than overwriting it. SHARP export filenames show the selected depth percentage: for example, 5% is named `Depth5` and 9% is `Depth9`. Older SHARP presets using a legacy baseline retain that baseline in their filenames.
 
 ## Choosing an engine
 

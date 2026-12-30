@@ -2011,7 +2011,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let selection = depthPopup.indexOfSelectedItem
             let legacy = selection == 6 ? sharpLegacyBaseline : nil
             let percentage = selection == 5 ? sharpCustomPercent : [2.0, 3.0, 5.0, 7.0, 9.0][max(0, min(4, selection))]
-            depth = legacy.map { String(format: "%.3f", $0) } ?? String(format: "%g%%", percentage)
+            depth = legacy.map { String(format: "%.3f", $0) } ?? String(format: "%.15g", percentage)
             outputDir = root.appendingPathComponent("output/InjectZ-" + UUID().uuidString)
             do { try FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true) }
             catch { statusLabel.stringValue = "Could not create SHARP working folder: \(error.localizedDescription)"; return }
@@ -2210,14 +2210,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         let generatedDate = try? generated.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
                         if let generatedDate, generatedDate >= conversionStarted.addingTimeInterval(-2) {
                             if !formats.isEmpty && !existingStereo {
-                                let emitted = self.emitFormats(from: generated, source: photo, engine: "SHARP", depth: baseline, formats: formats)
+                                let emitted = self.emitFormats(from: generated, source: photo, engine: "SHARP", depth: depth, formats: formats)
                                 result = emitted?.first
                                 if emitted == nil { completionNote = " (format generation failed; internal parallel render retained)" }
                             }
                             if wantsAnimation {
                                 let video = outputDir.appendingPathComponent("\(stem)_InjectZ_SHARP_Wiggle_Baseline\(baseline).mp4")
                                 if fm.fileExists(atPath: video.path) {
-                                    let destination = unusedDestination("\(originalPhoto.deletingPathExtension().lastPathComponent)_InjectZ_SHARP_MultiFrameWiggle_Depth\(baseline)", "mp4")
+                                    let destination = unusedDestination("\(originalPhoto.deletingPathExtension().lastPathComponent)_InjectZ_SHARP_MultiFrameWiggle_Depth\(depth)", "mp4")
                                     do { try fm.copyItem(at: video, to: destination); if result == nil { result = destination } }
                                     catch { completionNote += " (wiggle could not be copied to the photo folder)" }
                                 } else { completionNote += " (wiggle output was not found)" }
@@ -2225,14 +2225,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                             if wantsStereoAnimation {
                                 let video = outputDir.appendingPathComponent("\(stem)_InjectZ_SHARP_StereoWiggle_Baseline\(baseline).mp4")
                                 if fm.fileExists(atPath: video.path) {
-                                    let destination = unusedDestination("\(originalPhoto.deletingPathExtension().lastPathComponent)_InjectZ_SHARP_StereoWiggle_Depth\(baseline)", "mp4")
+                                    let destination = unusedDestination("\(originalPhoto.deletingPathExtension().lastPathComponent)_InjectZ_SHARP_StereoWiggle_Depth\(depth)", "mp4")
                                     do { try fm.copyItem(at: video, to: destination); result = destination }
                                     catch { completionNote += " (stereo video could not be copied to the photo folder)" }
                                 } else { completionNote += " (stereo video output was not found)" }
                             }
                             if wantsLenticular {
                                 let image = outputDir.appendingPathComponent("\(stem)_InjectZ_SHARP_Lenticular_Baseline\(baseline).png")
-                                let destination = unusedDestination("\(originalPhoto.deletingPathExtension().lastPathComponent)_InjectZ_SHARP_Lenticular_Depth\(baseline)", "png")
+                                let destination = unusedDestination("\(originalPhoto.deletingPathExtension().lastPathComponent)_InjectZ_SHARP_Lenticular_Depth\(depth)", "png")
                                 if fm.fileExists(atPath: image.path) {
                                     do { try fm.copyItem(at: image, to: destination); if result == nil { result = destination } }
                                     catch { completionNote += " (lenticular PNG could not be copied)" }
@@ -2247,7 +2247,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                             }
                             if wantsViews {
                                 let views = outputDir.appendingPathComponent("\(stem)_InjectZ_SHARP_Views_Baseline\(baseline)", isDirectory: true)
-                                let base = "\(originalPhoto.deletingPathExtension().lastPathComponent)_InjectZ_SHARP_Views_Depth\(baseline)"
+                                let base = "\(originalPhoto.deletingPathExtension().lastPathComponent)_InjectZ_SHARP_Views_Depth\(depth)"
                                 var destination = photoFolder.appendingPathComponent(base, isDirectory: true)
                                 var number = 2
                                 while fm.fileExists(atPath: destination.path) {

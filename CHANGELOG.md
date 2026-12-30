@@ -1,3 +1,7 @@
+# 0.3.42 — SHARP export filenames
+
+- Name SHARP exports using the selected depth percentage instead of the calculated camera separation.
+
 # 0.3.41 — Estimated SHARP depth percentages
 
 - Estimate the SHARP camera separation for a chosen near-to-far disparity percentage; retain legacy saved-preset baselines.

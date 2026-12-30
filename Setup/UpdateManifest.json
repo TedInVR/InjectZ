@@ -1,10 +1,10 @@
 {
-  "version": "0.3.41",
+  "version": "0.3.42",
   "format": 1,
   "files": {
     "App/InjectZ.swift": {
       "algorithm": "sha256",
-      "digest": "909c65e2a9f5cf61fc1c2937ccfcce2b84731654ceefdf23f684009d68bf5d13"
+      "digest": "ed8fe697fbe724c729f007f12cd7c97b9eda9a1a0a751c31e7a8c23b8b3415b4"
     },
     "Assets/AudioAlerts/Inject Z Conversion Complete - usesuno.com.m4a": {
       "algorithm": "git-blob-sha1",
@@ -196,7 +196,7 @@
     },
     "Assets/InjectZ_User_Guide.html": {
       "algorithm": "sha256",
-      "digest": "b00c2a21ff8b968d22fa46e1e9527e3131f05024d460792d38e8794bdcf01775"
+      "digest": "dc10a4b876639442fed60eb13162ea4ed792a97f12c7e31e051d7026ad9f3106"
     },
     "IW3/IW3SettingHelp.json": {
       "algorithm": "git-blob-sha1",
@@ -328,7 +328,7 @@
     },
     "Setup/UpdateRelease.json": {
       "algorithm": "sha256",
-      "digest": "c1049308b9231e3d2ffb17f0950bbdc41937ca31c986c63adc5c675e0bc918dd"
+      "digest": "e463da451a35af4a3c8d2ba4bec27d1c526589b9c3a70890d8cb9f442e9dfa51"
     },
     "Setup/injectz_update.py": {
       "algorithm": "sha256",
@@ -344,11 +344,11 @@
     },
     "Setup/BUILD_SOURCE.command": {
       "algorithm": "sha256",
-      "digest": "171c4007d9b0ffed180a2832c604acaf0afb3cfe5405a23620eb4ff41ce138de"
+      "digest": "eb8f82958cfe53883830fc951c3d6aa86148fdb8e0c898e509d2a4243803fa56"
     },
     "Setup/AppBundleMetadata.json": {
       "algorithm": "sha256",
-      "digest": "a7f8c48d3b6f78265599aba51c913ca4e708e2fb9d5f7cff2020b5f4dd8f11c5"
+      "digest": "cefa0e7ca428a97d21e17b61d25920c2a4698176b6d1369e54524ba446adb14e"
     },
     "Setup/install_new.py": {
       "algorithm": "sha256",
