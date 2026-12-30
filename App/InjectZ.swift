@@ -1070,7 +1070,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let alert = NSAlert()
         alert.messageText = "Custom SHARP depth"
-        alert.informativeText = "Enter an estimated near-to-far disparity percentage from 0.1 to 10. Higher values can reveal missing edges or require more cropping."
+        alert.informativeText = "Enter the estimated near-to-far disparity percentage you want. Higher values can reveal missing edges or require more cropping."
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 26))
         field.stringValue = String(format: "%g", sharpCustomPercent)
         alert.accessoryView = field
@@ -1083,13 +1083,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return
             }
             let text = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
-            if let value = Double(text), value.isFinite, value >= 0.1, value <= 10 {
+            if let value = Double(text), value.isFinite, value >= 0 {
                 sharpCustomPercent = value
                 sharpDepthSelection = 5
                 sender.toolTip = String(format: "Custom estimated disparity: %g%%", value)
                 return
             }
-            alert.informativeText = "Please enter a percentage between 0.1 and 10."
+            alert.informativeText = "Please enter a number of 0 or greater."
         }
     }
 

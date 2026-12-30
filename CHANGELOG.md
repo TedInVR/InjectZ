@@ -1,7 +1,7 @@
 # 0.3.41 — Estimated SHARP depth percentages
 
 - Estimate the SHARP camera separation for a chosen near-to-far disparity percentage; retain legacy saved-preset baselines.
-- Account for stereo-window cropping and report when a target cannot be reached safely.
+- Account for stereo-window cropping and report when window protection cannot reach a target without cropping the entire image.
 
 # 0.3.40 — Wigglegram and lenticular layout
 

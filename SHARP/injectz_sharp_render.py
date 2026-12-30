@@ -54,40 +54,46 @@ def projected_depths(means, opacities, K, width, height):
 
 
 def solve_baseline(width, fx, near, far, crop_near, target_percent,
-                   protect=True, margin_px=2., max_crop_fraction=.40):
+                   protect=True, margin_px=2.):
     values = [width, fx, near, far, crop_near, target_percent, margin_px]
-    if not all(math.isfinite(v) for v in values) or width < 16 or fx <= 0 or near <= 0 or far <= near or crop_near <= 0 or not (0 < target_percent <= 10):
-        raise ValueError('Invalid or nearly flat depth range; cannot calculate a safe target.')
-    delta = 1 / near - 1 / far
-    if delta <= 1e-9:
-        raise ValueError('Estimated depth range is too flat to choose a safe baseline.')
+    if not all(math.isfinite(v) for v in values) or width < 16 or fx <= 0 or near <= 0 or far < near or crop_near <= 0 or target_percent < 0:
+        raise ValueError('Invalid depth data or percentage.')
     def measure(base):
         crop = math.ceil((fx * base / crop_near + margin_px) / 2) if protect else 0
         remaining = width - 2 * crop
         if remaining <= 0: return math.inf, crop, remaining
         return 100 * fx * base * delta / remaining, crop, remaining
-    # Avoid moving a camera inside estimated foreground geometry, and avoid
-    # presenting a numerically achieved target with extreme cropping.
-    high = min(10., near * .5)
-    if protect:
-        # Stay just below the width limit; crop jumps in whole-pixel steps.
-        for _ in range(70):
-            if 2 * measure(high)[1] / width <= max_crop_fraction: break
-            high *= .9
-    if high <= 0 or measure(high)[0] < target_percent:
-        raise ValueError('Cannot reach target within test safety limits. Try a lower percentage or a different photo.')
-    low = 0.
-    for _ in range(80):
-        mid = (low + high) / 2
-        if measure(mid)[0] < target_percent: low = mid
-        else: high = mid
-    candidates = [low, high]
-    best = min(candidates, key=lambda v: abs(measure(v)[0] - target_percent))
-    actual, crop, remaining = measure(best)
-    return dict(baseline=best, estimated_percent=actual, final_eye_width=remaining,
+    delta = 1 / near - 1 / far
+    if target_percent == 0:
+        crop = math.ceil(margin_px / 2) if protect else 0
+        return dict(baseline=0., estimated_percent=0., final_eye_width=width-2*crop,
+                    crop_per_eye=crop, width_removed=2*crop,
+                    near=near, far=far, crop_near=crop_near)
+    if delta <= 1e-9:
+        raise ValueError('Estimated depth range is too flat to calculate this percentage.')
+    if not protect:
+        baseline = target_percent / 100. * width / fx / delta
+        if not math.isfinite(baseline):
+            raise ValueError('The requested percentage is too large to calculate.')
+        actual, crop, remaining = measure(baseline)
+    else:
+        # Window protection needs at least one remaining pixel. This is a
+        # geometric limit, not a cap on the percentage a user can request.
+        max_shift = (width - 1) // 2
+        high = (2 * max_shift - margin_px) * crop_near / fx
+        high = math.nextafter(high, 0.0)
+        if high <= 0 or measure(high)[0] < target_percent:
+            raise ValueError('Window protection cannot reach this percentage without cropping the entire image. Try allowing window violations or choosing a smaller percentage.')
+        low = 0.
+        for _ in range(100):
+            mid = (low + high) / 2
+            if measure(mid)[0] < target_percent: low = mid
+            else: high = mid
+        baseline = min((low, high), key=lambda v: abs(measure(v)[0] - target_percent))
+        actual, crop, remaining = measure(baseline)
+    return dict(baseline=baseline, estimated_percent=actual, final_eye_width=remaining,
                 crop_per_eye=crop, width_removed=2 * crop,
                 near=near, far=far, crop_near=crop_near)
-
 
 
 def robust_foreground_depth(sp, K, W, H):

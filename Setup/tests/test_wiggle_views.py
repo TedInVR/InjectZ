@@ -37,6 +37,7 @@ class Arguments:
     wiggle_frames = 60
     wiggle_fps = 24
     wiggle_border = 0
+    wiggle_border_color = "#000000"
     wiggle_corners = 0
     wiggle_card_color = None
     wiggle_card_title = ''

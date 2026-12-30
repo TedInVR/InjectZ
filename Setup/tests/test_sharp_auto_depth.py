@@ -15,7 +15,7 @@ solve = namespace['solve_baseline']
 
 class TargetDepthTests(unittest.TestCase):
     def test_requested_values_and_window_crop(self):
-        for target in (2, 3, 5, 7, 9):
+        for target in (2, 3, 5, 7, 9, 50):
             for protect in (False, True):
                 with self.subTest(target=target, protect=protect):
                     result = solve(2000, 1300, 2, 15, 1.5, target, protect=protect)
@@ -23,11 +23,10 @@ class TargetDepthTests(unittest.TestCase):
                     self.assertEqual(result['final_eye_width'], 2000 - 2 * result['crop_per_eye'])
                     self.assertEqual(result['crop_per_eye'] == 0, not protect)
 
-    def test_flat_or_unsafe_scenes_fail_instead_of_silent_fallback(self):
+    def test_flat_scenes_fail_instead_of_silent_fallback(self):
         with self.assertRaises(ValueError):
             solve(2000, 1300, 2, 2, 2, 3)
-        with self.assertRaises(ValueError):
-            solve(2000, 1300, 2, 2.0001, 2, 9)
+        self.assertEqual(solve(2000, 1300, 2, 2, 2, 0)['baseline'], 0)
 
 if __name__ == '__main__':
     unittest.main()
