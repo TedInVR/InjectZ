@@ -23,6 +23,73 @@ from metal_gauss.render_path import (
     frame_cloud, intrinsics, world_to_camera, render_frames, write_png, fov_from_photo
 )
 
+def projected_depths(means, opacities, K, width, height):
+    xyz = np.asarray(means, dtype=np.float64).reshape(-1, 3)
+    op = np.asarray(opacities, dtype=np.float64).reshape(-1)
+    if len(xyz) != len(op):
+        raise ValueError('SHARP point and opacity counts do not match.')
+    if not np.isfinite(K).all() or width < 16 or height < 16:
+        raise ValueError('Invalid camera or image dimensions.')
+    if len(op) and (np.nanmin(op) < 0 or np.nanmax(op) > 1):
+        op = 1 / (1 + np.exp(-np.clip(op, -80, 80)))
+    valid = np.isfinite(xyz).all(axis=1) & np.isfinite(op) & (op >= .10) & (xyz[:,2] > 0)
+    xyz = xyz[valid]
+    if not len(xyz): raise ValueError('No usable SHARP geometry.')
+    z = xyz[:,2]
+    u = K[0,0] * xyz[:,0] / z + K[0,2]
+    v = K[1,1] * xyz[:,1] / z + K[1,2]
+    valid = (u >= 0) & (u < width) & (v >= 0) & (v < height)
+    u, v, z = u[valid], v[valid], z[valid]
+    scale = max(1, round(width / 500))
+    gw = (width + scale - 1) // scale
+    gh = (height + scale - 1) // scale
+    grid = np.full((gh, gw), np.inf, np.float64)
+    ix = np.clip((u / scale).astype(int), 0, gw-1)
+    iy = np.clip((v / scale).astype(int), 0, gh-1)
+    np.minimum.at(grid, (iy, ix), z)
+    depth = grid[np.isfinite(grid)]
+    if len(depth) < 50:
+        raise ValueError('Too little visible geometry for a reliable estimate.')
+    return depth
+
+
+def solve_baseline(width, fx, near, far, crop_near, target_percent,
+                   protect=True, margin_px=2., max_crop_fraction=.40):
+    values = [width, fx, near, far, crop_near, target_percent, margin_px]
+    if not all(math.isfinite(v) for v in values) or width < 16 or fx <= 0 or near <= 0 or far <= near or crop_near <= 0 or not (0 < target_percent <= 10):
+        raise ValueError('Invalid or nearly flat depth range; cannot calculate a safe target.')
+    delta = 1 / near - 1 / far
+    if delta <= 1e-9:
+        raise ValueError('Estimated depth range is too flat to choose a safe baseline.')
+    def measure(base):
+        crop = math.ceil((fx * base / crop_near + margin_px) / 2) if protect else 0
+        remaining = width - 2 * crop
+        if remaining <= 0: return math.inf, crop, remaining
+        return 100 * fx * base * delta / remaining, crop, remaining
+    # Avoid moving a camera inside estimated foreground geometry, and avoid
+    # presenting a numerically achieved target with extreme cropping.
+    high = min(10., near * .5)
+    if protect:
+        # Stay just below the width limit; crop jumps in whole-pixel steps.
+        for _ in range(70):
+            if 2 * measure(high)[1] / width <= max_crop_fraction: break
+            high *= .9
+    if high <= 0 or measure(high)[0] < target_percent:
+        raise ValueError('Cannot reach target within test safety limits. Try a lower percentage or a different photo.')
+    low = 0.
+    for _ in range(80):
+        mid = (low + high) / 2
+        if measure(mid)[0] < target_percent: low = mid
+        else: high = mid
+    candidates = [low, high]
+    best = min(candidates, key=lambda v: abs(measure(v)[0] - target_percent))
+    actual, crop, remaining = measure(best)
+    return dict(baseline=best, estimated_percent=actual, final_eye_width=remaining,
+                crop_per_eye=crop, width_removed=2 * crop,
+                near=near, far=far, crop_near=crop_near)
+
+
+
 def robust_foreground_depth(sp, K, W, H):
     xyz = sp.means.detach().cpu().numpy()
     op = sp.opacities.detach().cpu().numpy().reshape(-1)
@@ -111,6 +178,7 @@ p = argparse.ArgumentParser()
 p.add_argument("--photo", required=True, type=Path)
 p.add_argument("--ply", required=True, type=Path)
 p.add_argument("--baseline", required=True, type=float)
+p.add_argument("--auto-depth", type=float, help="Estimated near-to-far disparity as a percent of final eye width")
 p.add_argument("--format", choices=("parallel", "crossview"), default="parallel")
 p.add_argument("--eye-width", type=int, default=None,
                help="Optional per-eye width override. Default preserves source dimensions.")
@@ -221,6 +289,24 @@ frame_mode, fov, eye, target = frame_cloud(
 )
 
 K = intrinsics(W, H, fov)
+
+if a.auto_depth is not None:
+    try:
+        depths = projected_depths(sp.means.detach().cpu().numpy(),
+                                  sp.opacities.detach().cpu().numpy(),
+                                  K.detach().cpu().numpy(), W, H)
+        near, far = map(float, np.percentile(depths, [0.5, 99.5]))
+        crop_near = robust_foreground_depth(sp, K, W, H)[0] if not a.allow_window_violations else near
+        estimate = solve_baseline(W, float(K[0,0]), near, far, crop_near,
+                                  a.auto_depth, protect=not a.allow_window_violations,
+                                  margin_px=a.margin_px)
+    except ValueError as error:
+        raise SystemExit(f"Cannot estimate requested SHARP depth: {error}")
+    BASELINE = estimate["baseline"]
+    estimate["target_percent"] = a.auto_depth
+    estimate["baseline_token"] = f"{BASELINE:.3f}"
+    (OUTDIR / "auto-depth-result.json").write_text(json.dumps(estimate), encoding="utf-8")
+    print(f"Estimated disparity: {estimate['estimated_percent']:.2f}% (requested {a.auto_depth:g}%); baseline {BASELINE:.6f}", flush=True)
 
 if a.allow_window_violations:
     K_left = K

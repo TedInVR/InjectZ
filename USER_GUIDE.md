@@ -9,7 +9,7 @@ This guide explains the current photo-conversion app. If you have not installed 
 1. Open **InjectZ.app** in your **InjectZ** folder, or use your existing Dock icon.
 2. Click **Choose Photo…** for a 2D photograph, or drag one image into the window to load it as a 2D photo. See **Open an existing stereo image** for stereo inputs.
 3. Select an **engine**: **SHARP (Gaussian splats)**, **IW3**, or **Apple Reframe**. Choose an engine whose setup is complete and whose model terms permit your use.
-4. Choose a **depth** setting. With SHARP or Reframe, **Medium** is a useful starting point. With IW3, try **1.0 or 2.0** for an initial comparison; its default of 5.0 is considerably stronger.
+4. Choose a **depth** setting. With SHARP, **3% (Average)** is the default starting point. With Reframe, **Medium** is a useful starting point. With IW3, try **1.0 or 2.0** for an initial comparison; its default of 5.0 is considerably stronger.
 5. Check the output format you want. If you are unsure, use **Parallel** for a side-by-side stereo pair, or **Anaglyph Dubois** if you have red/cyan glasses.
 6. Leave **Allow window violations** unchecked for your first test. Find it under **Additional Export Options**; the section may remain collapsed.
 7. Click **Convert** and wait for completion. If using Reframe, let the app operate Photos without clicking its controls or switching applications during processing.
@@ -161,16 +161,11 @@ To link another installed application, use **Apps → Add an App…** and choose
 
 More depth means greater separation between the two eye views. It can make the 3D effect stronger, but can also expose reconstruction errors, missing-background artifacts or uncomfortable disparities.
 
-| SHARP / Reframe setting | Value |
-|---|---|
-| Low | 0.010 |
-| Medium | 0.020 |
-| Strong | 0.040 |
-| Very Strong | 0.060 |
+SHARP offers **2% (Weak)**, **3% (Average)** (the default), **5% (Strong)**, **7% (Very Strong)**, **9% (Extreme)** and **Custom** (0.1%–10%). The app estimates the near-to-far horizontal disparity as a percentage of the finished eye image's width and chooses the camera separation for each photo. This is an estimate from the reconstructed scene, not an exact measurement of every pixel: depth-estimation errors and very small or unusual features can change the measured result. A higher value can cause artifacts, uncomfortable viewing or substantial cropping. Some scenes cannot reach the requested percentage within the safety limits; in that case Inject Z reports an error and you can choose a lower value. Existing SHARP presets keep their original camera separation and are marked **Legacy baseline** until you choose and save a percentage.
 
-IW3 uses a separate **3D Strength** scale from **1.0 to 6.0**. Its numbers are not directly comparable to SHARP or Reframe numbers. A value of 0.060 and a value of 6.0 do not mean the same thing.
+The chosen SHARP depth also sets the camera separation used for wigglegrams and lenticular views. Stereo-window protection can change the final eye width, and its crop is taken into account when estimating the target.
 
-The appearance also depends on the photograph. The same setting can produce a strong effect on one photo and a weak effect on another. Reframe may not retain the full requested pan for every image; report any mismatch rather than assuming all slider settings produce identical depth.
+Apple Reframe retains its existing camera-pan settings. IW3 retains its separate **3D Strength** scale from **1.0 to 6.0**. These settings are not directly comparable to the SHARP percentages.
 
 ## Stereo-window protection
 

@@ -1,10 +1,10 @@
 {
-  "version": "0.3.40",
+  "version": "0.3.41",
   "format": 1,
   "files": {
     "App/InjectZ.swift": {
       "algorithm": "sha256",
-      "digest": "100d283fa45cfdfbbfd950f7b8b90824046df007033b87b6676261151b6bc3ae"
+      "digest": "eeff56ae0d9f72e7b2b1a797473429e0ae83e7a78690f2107096d35be7a7fe96"
     },
     "Assets/AudioAlerts/Inject Z Conversion Complete - usesuno.com.m4a": {
       "algorithm": "git-blob-sha1",
@@ -196,7 +196,7 @@
     },
     "Assets/InjectZ_User_Guide.html": {
       "algorithm": "sha256",
-      "digest": "d9346b6aac3060b86bf67b2196f3da34e90b6ea069b4168edcef294e30393007"
+      "digest": "0ee1d50f47ca46e01919c88727e085cb402aafbcfe72219b1cb6774f76349b80"
     },
     "IW3/IW3SettingHelp.json": {
       "algorithm": "git-blob-sha1",
@@ -276,11 +276,11 @@
     },
     "SHARP/injectz_engine.py": {
       "algorithm": "sha256",
-      "digest": "8ec246a1b03e4354bd27b101fa1c1d583cfea7654b3016162d7aeedcfd415adc"
+      "digest": "9023154df91208bf0589ce362be86eaad2b5a83d8afb7e78b8d2a27337644617"
     },
     "SHARP/injectz_sharp_render.py": {
       "algorithm": "sha256",
-      "digest": "b9aff931aae3deeec5a3a5db901c1725c4f78f35b37297056111b28da9cafc4e"
+      "digest": "d82b4df9c382af5167f63dfd5102ad4b357d1750cea39bc3242d792c1dc46b7c"
     },
     "SHARPDepthEditor/background_repair.py": {
       "algorithm": "git-blob-sha1",
@@ -328,7 +328,7 @@
     },
     "Setup/UpdateRelease.json": {
       "algorithm": "sha256",
-      "digest": "a1c59be6dc4784b36b80586d79770013b0c63f0ace229a54bfb2edcd1f47c059"
+      "digest": "c1049308b9231e3d2ffb17f0950bbdc41937ca31c986c63adc5c675e0bc918dd"
     },
     "Setup/injectz_update.py": {
       "algorithm": "sha256",
@@ -344,11 +344,11 @@
     },
     "Setup/BUILD_SOURCE.command": {
       "algorithm": "sha256",
-      "digest": "5ed1c585a172124fddb26200699caf39bd965cf3c7b3393b8850709a5d6dddf0"
+      "digest": "171c4007d9b0ffed180a2832c604acaf0afb3cfe5405a23620eb4ff41ce138de"
     },
     "Setup/AppBundleMetadata.json": {
       "algorithm": "sha256",
-      "digest": "91f3a958d0ba97cfa4187d559c2a561b4a59750d923976a4d2b2d0cd82ca1683"
+      "digest": "a7f8c48d3b6f78265599aba51c913ca4e708e2fb9d5f7cff2020b5f4dd8f11c5"
     },
     "Setup/install_new.py": {
       "algorithm": "sha256",

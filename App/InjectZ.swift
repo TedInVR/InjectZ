@@ -227,7 +227,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         edgeValuesChanged()
     }
 
-    var sharpDepthSelection = 3
+    var sharpDepthSelection = 1
+    var sharpCustomPercent: Double = 3.0
+    var sharpLegacyBaseline: Double?
+    var depthMenuEngine = 0
+    var reframeDepthSelection = 3
     var iw3StrengthSelection = 4
     var reframeAppliedPan: Double = 0
     var reframeRequestedPan: Double = 0
@@ -468,11 +472,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         depthLabel.frame = NSRect(x: 30, y: 255, width: 120, height: 24)
         c.addSubview(depthLabel)
         depthPopup = NSPopUpButton(frame: NSRect(x: 145, y: 251, width: 220, height: 30))
-        depthPopup.addItems(withTitles: ["Low (0.010)", "Medium (0.020)", "Strong (0.040)", "Very Strong (0.060)", "Extra Strong (0.080)", "Maximum (0.100)", "Extreme (0.120)"])
-        depthPopup.addItem(withTitle: "Custom depth…")
+        depthPopup.addItems(withTitles: ["2% (Weak)", "3% (Average)", "5% (Strong)", "7% (Very Strong)", "9% (Extreme)", "Custom"])
         depthPopup.target = self
         depthPopup.action = #selector(depthChanged(_:))
-        depthPopup.selectItem(at: 3)
+        depthPopup.selectItem(at: 1)
         c.addSubview(depthPopup)
 
         iw3ModelLabel = NSTextField(labelWithString: "IW3 Model")
@@ -886,6 +889,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "engine": enginePopup.indexOfSelectedItem,
             "depth": depthPopup.indexOfSelectedItem,
             "customDepth": customSharpDepth,
+            "sharpPercentVersion": 1,
+            "sharpCustomPercent": sharpCustomPercent,
+            "sharpLegacyBaseline": (enginePopup.indexOfSelectedItem == 0 && depthPopup.indexOfSelectedItem == 6) ? (sharpLegacyBaseline ?? 0.060) : -1.0,
             "model": iw3ModelPopup.titleOfSelectedItem ?? "DepthPro",
             "formats": selectedFormats(),
             "border": borderEnabled.state == .on ? borderPopup.indexOfSelectedItem + 1 : 0,
@@ -943,10 +949,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         customSharpDepth = p["customDepth"] as? Double ?? 0.250
         enginePopup.selectItem(at: engine)
         engineChanged()
-        if let item = depthPopup.itemArray.first(where: { $0.title.hasPrefix("Custom depth") }) {
-            item.title = String(format: "Custom depth (%.3f)…", customSharpDepth)
+        if engine == 0 {
+            sharpCustomPercent = p["sharpCustomPercent"] as? Double ?? 3.0
+            let oldDepth = p["depth"] as? Int ?? 3
+            if p["sharpPercentVersion"] == nil {
+                let old = [0.010, 0.020, 0.040, 0.060, 0.080, 0.100, 0.120]
+                sharpLegacyBaseline = oldDepth == 7 ? customSharpDepth : old[max(0, min(6, oldDepth))]
+            } else {
+                let saved = p["sharpLegacyBaseline"] as? Double ?? -1
+                sharpLegacyBaseline = saved > 0 ? saved : nil
+            }
+            if let existing = depthPopup.itemArray.first(where: { $0.title.hasPrefix("Legacy baseline") }) { depthPopup.removeItem(withTitle: existing.title) }
+            if let legacy = sharpLegacyBaseline {
+                depthPopup.addItem(withTitle: String(format: "Legacy baseline (%.3f)", legacy))
+                depthPopup.selectItem(at: 6)
+                sharpDepthSelection = 6
+            } else {
+                sharpDepthSelection = max(0, min(5, oldDepth))
+                depthPopup.selectItem(at: sharpDepthSelection)
+            }
+        } else if let depth = p["depth"] as? Int, (0..<depthPopup.numberOfItems).contains(depth) {
+            depthPopup.selectItem(at: depth)
         }
-        if let depth = p["depth"] as? Int, (0..<depthPopup.numberOfItems).contains(depth) { depthPopup.selectItem(at: depth) }
         if let model = p["model"] as? String, iw3ModelPopup.itemTitles.contains(model) { iw3ModelPopup.selectItem(withTitle: model); iw3LastModel = model }
         let formats = Set(p["formats"] as? [String] ?? [])
         for (button, id) in zip(formatButtons, formatIDs) { button.state = formats.contains(id) ? .on : .off }
@@ -1039,60 +1063,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func depthChanged(_ sender: NSPopUpButton) {
-        guard enginePopup.indexOfSelectedItem == 0,
-              sender.titleOfSelectedItem?.hasPrefix("Custom depth") == true else { return }
+        guard enginePopup.indexOfSelectedItem == 0 else { return }
+        guard sender.indexOfSelectedItem == 5 else {
+            sharpDepthSelection = sender.indexOfSelectedItem
+            return
+        }
         let alert = NSAlert()
         alert.messageText = "Custom SHARP depth"
-        alert.informativeText = "Enter a camera separation from 0.001 to 10.000 (up to three decimal places). Try 0.250, then 0.500. Larger values may reveal reconstruction artifacts."
+        alert.informativeText = "Enter an estimated near-to-far disparity percentage from 0.1 to 10. Higher values can reveal missing edges or require more cropping."
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 26))
-        field.stringValue = String(format: "%.3f", customSharpDepth)
+        field.stringValue = String(format: "%g", sharpCustomPercent)
         alert.accessoryView = field
         alert.addButton(withTitle: "Use Depth")
         alert.addButton(withTitle: "Cancel")
         alert.window.initialFirstResponder = field
         while true {
             guard alert.runModal() == .alertFirstButtonReturn else {
-                sender.selectItem(at: 3)
+                sender.selectItem(at: max(0, min(sharpDepthSelection, sender.numberOfItems - 1)))
                 return
             }
             let text = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
-            if let value = Double(text), value.isFinite, value >= 0.001, value <= 10.0 {
-                customSharpDepth = (value * 1000).rounded() / 1000
-                sender.selectedItem?.title = String(format: "Custom depth (%.3f)…", customSharpDepth)
+            if let value = Double(text), value.isFinite, value >= 0.1, value <= 10 {
+                sharpCustomPercent = value
+                sharpDepthSelection = 5
+                sender.toolTip = String(format: "Custom estimated disparity: %g%%", value)
                 return
             }
-            alert.informativeText = "Please enter a number between 0.001 and 10.000."
+            alert.informativeText = "Please enter a percentage between 0.1 and 10."
         }
     }
 
     @objc func engineChanged() {
         sharpDepthEditorButton?.isHidden = enginePopup.indexOfSelectedItem != 0
-        if enginePopup.indexOfSelectedItem != 0,
-           let item = depthPopup.itemArray.first(where: { $0.title.hasPrefix("Custom depth") }) {
-            if depthPopup.selectedItem === item { depthPopup.selectItem(at: 3) }
-            depthPopup.removeItem(withTitle: item.title)
-            if sharpDepthSelection > 6 { sharpDepthSelection = 3 }
-        }
-        let iw3 = enginePopup.indexOfSelectedItem == 1
-        if iw3 {
-            sharpDepthSelection = depthPopup.indexOfSelectedItem
-            depthLabel.stringValue = "3D Strength"
+        let selectedEngine = enginePopup.indexOfSelectedItem
+        let iw3 = selectedEngine == 1
+        if selectedEngine != depthMenuEngine {
+            if depthMenuEngine == 0 { sharpDepthSelection = depthPopup.indexOfSelectedItem }
+            else if depthMenuEngine == 1 { iw3StrengthSelection = depthPopup.indexOfSelectedItem }
+            else { reframeDepthSelection = depthPopup.indexOfSelectedItem }
             depthPopup.removeAllItems()
-            depthPopup.addItems(withTitles: ["1.0", "2.0", "3.0", "4.0", "5.0", "6.0"])
-            depthPopup.selectItem(at: iw3StrengthSelection)
-        } else {
-            if depthLabel.stringValue == "3D Strength" {
-                iw3StrengthSelection = depthPopup.indexOfSelectedItem
-                depthPopup.removeAllItems()
+            if selectedEngine == 0 {
+                depthPopup.addItems(withTitles: ["2% (Weak)", "3% (Average)", "5% (Strong)", "7% (Very Strong)", "9% (Extreme)", "Custom"])
+                if let legacy = sharpLegacyBaseline {
+                    depthPopup.addItem(withTitle: String(format: "Legacy baseline (%.3f)", legacy))
+                }
+                depthPopup.selectItem(at: max(0, min(sharpDepthSelection, depthPopup.numberOfItems - 1)))
+            } else if iw3 {
+                depthPopup.addItems(withTitles: ["1.0", "2.0", "3.0", "4.0", "5.0", "6.0"])
+                depthPopup.selectItem(at: max(0, min(iw3StrengthSelection, 5)))
+            } else {
                 depthPopup.addItems(withTitles: ["Low (0.010)", "Medium (0.020)", "Strong (0.040)", "Very Strong (0.060)", "Extra Strong (0.080)", "Maximum (0.100)", "Extreme (0.120)"])
-                depthPopup.selectItem(at: sharpDepthSelection)
+                depthPopup.selectItem(at: max(0, min(reframeDepthSelection, 6)))
             }
-            depthLabel.stringValue = "Depth"
+            depthMenuEngine = selectedEngine
         }
-        if enginePopup.indexOfSelectedItem == 0,
-           !depthPopup.itemArray.contains(where: { $0.title.hasPrefix("Custom depth") }) {
-            depthPopup.addItem(withTitle: String(format: "Custom depth (%.3f)…", customSharpDepth))
-        }
+        depthLabel.stringValue = iw3 ? "3D Strength" : "Depth"
         iw3ModelLabel.isHidden = !iw3
         if iw3 { refreshIW3Models() }
         iw3ModelPopup.isHidden = !iw3
@@ -1983,16 +2008,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             env["TORCH_HOME"] = cache.appendingPathComponent("torch").path
             env["HF_HUB_OFFLINE"] = "1"
         } else {
-            let isCustom = depthPopup.titleOfSelectedItem?.hasPrefix("Custom depth") == true
-            let sharpDepth = isCustom ? "very-strong" : ["low", "medium", "strong", "very-strong", "extra-strong", "maximum", "extreme"][depthPopup.indexOfSelectedItem]
-            depth = isCustom ? String(format: "%.3f", customSharpDepth) : sharpDepth
+            let selection = depthPopup.indexOfSelectedItem
+            let legacy = selection == 6 ? sharpLegacyBaseline : nil
+            let percentage = selection == 5 ? sharpCustomPercent : [2.0, 3.0, 5.0, 7.0, 9.0][max(0, min(4, selection))]
+            depth = legacy.map { String(format: "%.3f", $0) } ?? String(format: "%g%%", percentage)
             outputDir = root.appendingPathComponent("output/InjectZ-" + UUID().uuidString)
             do { try FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true) }
             catch { statusLabel.stringValue = "Could not create SHARP working folder: \(error.localizedDescription)"; return }
             task.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
             var args = [root.appendingPathComponent("injectz_engine.py").path,
-                        photo.path, "--depth", sharpDepth, "--format", format, "--output-dir", outputDir.path]
-            if isCustom { args += ["--baseline", depth] }
+                        photo.path, "--depth", "very-strong", "--format", format, "--output-dir", outputDir.path]
+            if let legacy = legacy { args += ["--baseline", String(legacy)] }
+            else { args += ["--auto-depth", String(percentage)] }
             // A stem-only SHARP cache can otherwise reuse another folder's photo.
             if batchActive { args.append("--rebuild") }
             if keepEyes.state == .on && !existingStereo { args.append("--keep-eyes") }
@@ -2176,7 +2203,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                             }
                         }
                     } else {
-                        let baseline = ["low":"0.010", "medium":"0.020", "strong":"0.040", "very-strong":"0.060", "extra-strong":"0.080", "maximum":"0.100", "extreme":"0.120"][depth] ?? depth
+                        let metadataURL = outputDir.appendingPathComponent("auto-depth-result.json")
+                        let metadata = (try? Data(contentsOf: metadataURL)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+                        let baseline = metadata?["baseline_token"] as? String ?? depth
                         let generated = outputDir.appendingPathComponent("\(stem)_Parallel_InjectZ_SHARP_Baseline\(baseline).png")
                         let generatedDate = try? generated.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
                         if let generatedDate, generatedDate >= conversionStarted.addingTimeInterval(-2) {

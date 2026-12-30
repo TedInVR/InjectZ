@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import argparse, os, shutil, subprocess
+import argparse, json, os, shutil, subprocess
 from pathlib import Path
 
 HOME=Path.home()
@@ -24,6 +24,7 @@ def main():
     p.add_argument("--format",choices=["parallel","crossview"],default="parallel")
     p.add_argument("--depth",choices=list(PRESETS),default="medium")
     p.add_argument("--baseline",type=float)
+    p.add_argument("--auto-depth",type=float)
     p.add_argument("--keep-eyes",action="store_true")
     p.add_argument("--allow-window-violations",action="store_true")
     p.add_argument("--eye-width",type=int,default=None,
@@ -104,6 +105,8 @@ def main():
     cmd=[RUNTIME_PYTHON,RENDER_SCRIPT,"--photo",photo,"--ply",ply,
          "--baseline",str(baseline),"--format",a.format,
          "--output-dir",out]
+    if a.auto_depth is not None:
+        cmd += ["--auto-depth", str(a.auto_depth)]
     if a.eye_width is not None:
         cmd.extend(["--eye-width",str(a.eye_width)])
     if a.keep_eyes: cmd.append("--keep-eyes")
@@ -123,6 +126,8 @@ def main():
         cmd += ["--soften-depth-edges", "--edge-soften-radius", str(a.edge_soften_radius),
                 "--edge-soften-strength", str(a.edge_soften_strength)]
     run(cmd,env)
+    if a.auto_depth is not None:
+        baseline=json.loads((out/"auto-depth-result.json").read_text())["baseline"]
     if a.lenticular:
         viewdir=out/f"{photo.stem}_InjectZ_SHARP_Views_Baseline{baseline:.3f}"
         image=out/f"{photo.stem}_InjectZ_SHARP_Lenticular_Baseline{baseline:.3f}.png"

@@ -6,7 +6,7 @@
 <li>Open <strong>InjectZ.app</strong> in your <strong>InjectZ</strong> folder, or use your existing Dock icon.</li>
 <li>Click <strong>Choose Photo…</strong> for a 2D photograph, or drag one image into the window to load it as a 2D photo. See <a href="#open-an-existing-stereo-image">Open an existing stereo image</a> for stereo inputs.</li>
 <li>Select an <strong>engine</strong>: <strong>SHARP (Gaussian splats)</strong>, <strong>IW3</strong>, or <strong>Apple Reframe</strong>. Choose an engine whose setup is complete and whose model terms permit your use.</li>
-<li>Choose a <strong>depth</strong> setting. With SHARP or Reframe, <strong>Medium</strong> is a useful starting point. With IW3, try <strong>1.0 or 2.0</strong> for an initial comparison; its default of 5.0 is considerably stronger.</li>
+<li>Choose a <strong>depth</strong> setting. With SHARP, <strong>3% (Average)</strong> is the default starting point. With Reframe, <strong>Medium</strong> is a useful starting point. With IW3, try <strong>1.0 or 2.0</strong> for an initial comparison; its default of 5.0 is considerably stronger.</li>
 <li>Check the output format you want. If you are unsure, use <strong>Parallel</strong> for a side-by-side stereo pair, or <strong>Anaglyph Dubois</strong> if you have red/cyan glasses.</li>
 <li>Leave <strong>Allow window violations</strong> unchecked for your first test. Find it under <strong>Additional Export Options</strong>; the section may remain collapsed.</li>
 <li>Click <strong>Convert</strong> and wait for completion. If using Reframe, let the app operate Photos without clicking its controls or switching applications during processing.</li>
@@ -201,48 +201,8 @@ itself. If an app is moved or renamed, locate it again or replace the
 custom shortcut.</p>
 
 <h2>Understanding depth strength</h2>
-<p>More depth means greater separation between the two eye views. It can make the 3D effect stronger, but can also expose reconstruction errors, missing-background artifacts or uncomfortable disparities.</p>
-<table>
-<thead>
-<tr>
-<th>SHARP / Reframe setting</th>
-<th>Value</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Low</td>
-<td>0.010</td>
-</tr>
-<tr>
-<td>Medium</td>
-<td>0.020</td>
-</tr>
-<tr>
-<td>Strong</td>
-<td>0.040</td>
-</tr>
-<tr>
-<td>Very Strong (default)</td>
-<td>0.060</td>
-</tr>
-<tr>
-<td>Extra Strong</td>
-<td>0.080</td>
-</tr>
-<tr>
-<td>Maximum</td>
-<td>0.100</td>
-</tr>
-<tr>
-<td>Extreme</td>
-<td>0.120</td>
-</tr>
-</tbody>
-</table>
-<p>SHARP also offers <strong>Custom depth…</strong>, from 0.001 to 10.000. Large values can reveal serious reconstruction errors; increase gradually. These are camera-separation controls, not distances in feet or meters.</p>
-<p>IW3 uses a separate <strong>3D Strength</strong> scale from <strong>1.0 to 6.0</strong>. Its numbers are not directly comparable to SHARP or Reframe numbers. A value of 0.060 and a value of 6.0 do not mean the same thing.</p>
-<p>The appearance also depends on the photograph. The same setting can produce a strong effect on one photo and a weak effect on another. Reframe may not retain the full requested pan for every image; report any mismatch rather than assuming all slider settings produce identical depth.</p>
+<p>SHARP offers <strong>2% (Weak)</strong>, <strong>3% (Average)</strong> (default), <strong>5% (Strong)</strong>, <strong>7% (Very Strong)</strong>, <strong>9% (Extreme)</strong>, and <strong>Custom</strong> (0.1%–10%). Inject Z estimates near-to-far horizontal disparity as a percentage of the finished eye width and chooses camera separation for each photo. This scene-based estimate is not an exact measurement of every pixel; depth errors and small or unusual features can change the measured result. Higher values can cause uncomfortable viewing, artifacts or substantial cropping. If a target cannot be reached safely, Inject Z reports an error; choose a lower value.</p>
+<p>Existing SHARP presets retain their original camera separation and are marked <strong>Legacy baseline</strong> until saved with a percentage. The chosen depth also controls separation for wigglegrams and lenticular views. The estimate accounts for stereo-window cropping. Reframe keeps its camera-pan settings, and IW3 keeps its separate 3D Strength scale; neither is directly comparable to SHARP percentages.</p>
 <h2>Stereo-window protection</h2>
 <p>Think of the stereo window as the frame around the picture. A distracting conflict can occur when an object appears in front of that frame while being cut off by its border.</p>
 <p>Leave <strong>Allow window violations</strong> unchecked to use the app’s protection. SHARP estimates the nearest foreground and shifts the views to place it behind the window; the common overlap may crop the sides, sometimes substantially. Protection depends on estimated geometry, so it cannot guarantee a perfect result for every photograph.</p>
