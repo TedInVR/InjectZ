@@ -173,7 +173,7 @@ SHARP also offers two Auto choices, which choose the depth for each photo. Injec
 - **Auto (strong)** (default): about 3%, the usual depth allowance for 3D photos and screens.
 - **Auto (comfortable)**: about 1.5%, for viewers with little room for depth or anyone who finds 3D tiring.
 
-With either, a close-up face gets far less separation than a fixed setting such as Very Strong, so it is not uncomfortably deep, while a landscape can get more, up to the Extreme value (0.120). Output filenames show the value chosen, and wigglegrams and lenticular prints use it too. IW3 and Reframe keep their own settings.
+With either, a close-up face gets far less separation than a fixed setting such as Very Strong, so it is not uncomfortably deep, while a landscape can get more, and a view from a mountain or an aircraft up to 0.500. Output filenames show the value chosen, and wigglegrams and lenticular prints use it too. IW3 and Reframe keep their own settings.
 
 IW3 uses a separate **3D Strength** scale from **1.0 to 6.0**. Its numbers are not directly comparable to SHARP or Reframe numbers. A value of 0.060 and a value of 6.0 do not mean the same thing.
 

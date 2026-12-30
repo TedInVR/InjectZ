@@ -242,8 +242,11 @@ K = intrinsics(W, H, fov)
 # baseline is far too deep for a close face and shallow for a landscape.
 # Pick the baseline that puts the nearest subject and the far background the
 # requested share of the eye width apart.
+# Distant scenes such as aerial shots need wide baselines to reach the
+# target; a photo with no measurable depth range keeps the Extreme preset.
 AUTO_MIN_BASELINE = 0.002
-AUTO_MAX_BASELINE = 0.120
+AUTO_MAX_BASELINE = 0.500
+AUTO_FLAT_BASELINE = 0.120
 auto_depth = None
 if a.auto_depth is not None:
     near_z, near_info = robust_foreground_depth(sp, K, W, H)
@@ -252,7 +255,7 @@ if a.auto_depth is not None:
     inverse_span = 1.0 / near_z - 1.0 / far_z if far_z > near_z else 0.0
     depth_target = a.auto_depth
     if inverse_span <= 0:
-        wanted = AUTO_MAX_BASELINE
+        wanted = AUTO_FLAT_BASELINE
     elif a.allow_window_violations:
         # Spread = fx * B * span, measured on the full eye width.
         wanted = depth_target * W / (fx_auto * inverse_span)

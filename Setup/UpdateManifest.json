@@ -196,7 +196,7 @@
     },
     "Assets/InjectZ_User_Guide.html": {
       "algorithm": "sha256",
-      "digest": "4e6d3919d7b969470528613f51bb96017842530610fe44f585f6803df3b14556"
+      "digest": "46ec09ec46ff2b20339f12cc66d2060c5728887ed7608a7fc88f955074b21ef1"
     },
     "IW3/IW3SettingHelp.json": {
       "algorithm": "git-blob-sha1",
@@ -280,7 +280,7 @@
     },
     "SHARP/injectz_sharp_render.py": {
       "algorithm": "sha256",
-      "digest": "46f719e00c0442fbb41ac853e833abc6f4970f0a5fe65203fb2040537ab4b07a"
+      "digest": "08b41c9a6ac3b630f117ee963ec1a3445beeac76924bbf30472498a9ad7ef006"
     },
     "SHARPDepthEditor/background_repair.py": {
       "algorithm": "git-blob-sha1",

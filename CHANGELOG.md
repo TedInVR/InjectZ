@@ -1,6 +1,6 @@
 # 0.3.41 — Auto depth for SHARP
 
-- Add two Auto choices to SHARP's Depth menu. Each photo gets the camera separation that puts its nearest subject and far background a set share of one eye's width apart, instead of one fixed value for every photo: about 3% with **Auto (strong)**, now the default, or 1.5% with **Auto (comfortable)**. Close-ups no longer come out far too deep; the chosen value is in the output filename.
+- Add two Auto choices to SHARP's Depth menu. Each photo gets the camera separation that puts its nearest subject and far background a set share of one eye's width apart, instead of one fixed value for every photo: about 3% with **Auto (strong)**, now the default, or 1.5% with **Auto (comfortable)**. Close-ups no longer come out far too deep, distant views such as aerial shots get the wider separation they need (up to 0.500), and the chosen value is in the output filename.
 
 # 0.3.40 — Wigglegram and lenticular layout
 
