@@ -24,6 +24,8 @@ def main():
     p.add_argument("--format",choices=["parallel","crossview"],default="parallel")
     p.add_argument("--depth",choices=list(PRESETS),default="medium")
     p.add_argument("--baseline",type=float)
+    p.add_argument("--auto-depth",type=float,default=None,metavar="SHARE",
+                   help="Choose the baseline per photo so its depth spans this share of the eye width (e.g. 0.015).")
     p.add_argument("--keep-eyes",action="store_true")
     p.add_argument("--allow-window-violations",action="store_true")
     p.add_argument("--eye-width",type=int,default=None,
@@ -75,7 +77,7 @@ def main():
     ply=CACHE_DIR/f"{photo.stem}.ply"
 
     print("\nInjectZ Engine v0.2.5")
-    print(f"Photo: {photo.name}\nEngine: SHARP 3DGS\nBaseline: {baseline:.4f}\nFormat: {a.format}\nOutput: {out}")
+    print(f"Photo: {photo.name}\nEngine: SHARP 3DGS\nBaseline: {'auto, ' + format(a.auto_depth, '.2%') + ' of the eye width' if a.auto_depth is not None else format(baseline, '.4f')}\nFormat: {a.format}\nOutput: {out}")
 
     env=os.environ.copy()
     env["TORCH_EXTENSIONS_DIR"]=str(TORCH_EXTENSIONS_DIR)
@@ -106,6 +108,7 @@ def main():
          "--output-dir",out]
     if a.eye_width is not None:
         cmd.extend(["--eye-width",str(a.eye_width)])
+    if a.auto_depth is not None: cmd += ["--auto-depth",str(a.auto_depth)]
     if a.keep_eyes: cmd.append("--keep-eyes")
     if a.wiggle_frames:
         cmd += ["--wiggle-frames", str(a.wiggle_frames), "--wiggle-fps", str(a.wiggle_fps),
@@ -123,6 +126,11 @@ def main():
         cmd += ["--soften-depth-edges", "--edge-soften-radius", str(a.edge_soften_radius),
                 "--edge-soften-strength", str(a.edge_soften_strength)]
     run(cmd,env)
+    if a.auto_depth is not None:
+        # The renderer chose the baseline for this photo; its outputs carry it.
+        prefix=f"{photo.stem}_InjectZ_SHARP_Views_Baseline"
+        made=sorted(out.glob(prefix+"*"),key=lambda f:f.stat().st_mtime)
+        if made: baseline=float(made[-1].name[len(prefix):])
     if a.lenticular:
         viewdir=out/f"{photo.stem}_InjectZ_SHARP_Views_Baseline{baseline:.3f}"
         image=out/f"{photo.stem}_InjectZ_SHARP_Lenticular_Baseline{baseline:.3f}.png"

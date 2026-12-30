@@ -23,7 +23,8 @@ from metal_gauss.render_path import (
     frame_cloud, intrinsics, world_to_camera, render_frames, write_png, fov_from_photo
 )
 
-def robust_foreground_depth(sp, K, W, H):
+def visible_depth_grid(sp, K, W, H):
+    """Nearest splat depth in each cell of a coarse grid over the image."""
     xyz = sp.means.detach().cpu().numpy()
     op = sp.opacities.detach().cpu().numpy().reshape(-1)
     if np.nanmin(op) < 0 or np.nanmax(op) > 1:
@@ -50,9 +51,18 @@ def robust_foreground_depth(sp, K, W, H):
     depth = np.full((gh, gw), np.inf, dtype=np.float32)
     np.minimum.at(depth, (iy, ix), z.astype(np.float32))
     finite = np.isfinite(depth)
-    vals = depth[finite]
-    if vals.size == 0:
+    if not finite.any():
         raise RuntimeError("No projected SHARP geometry found in the image.")
+    return depth, finite, gw, gh
+
+def robust_far_depth(sp, K, W, H, percentile=98.0):
+    """Distance of the far background, ignoring a few stray far splats."""
+    depth, finite, _, _ = visible_depth_grid(sp, K, W, H)
+    return float(np.percentile(depth[finite], percentile))
+
+def robust_foreground_depth(sp, K, W, H):
+    depth, finite, gw, gh = visible_depth_grid(sp, K, W, H)
+    vals = depth[finite]
 
     candidate_percentiles = [0.1, 0.25, 0.5, 1, 2, 3, 5, 7.5, 10]
     chosen = None
@@ -118,6 +128,10 @@ p.add_argument("--output-dir", required=True, type=Path)
 p.add_argument("--keep-eyes", action="store_true")
 p.add_argument("--allow-window-violations", action="store_true")
 p.add_argument("--margin-px", type=float, default=2.0)
+p.add_argument("--auto-depth", type=float, default=None, metavar="SHARE",
+               help="Choose the baseline for this photo so the nearest subject and the far "
+                    "background end up this share of the eye width apart (e.g. 0.015); "
+                    "overrides --baseline")
 p.add_argument("--soften-depth-edges", action="store_true")
 p.add_argument("--edge-soften-radius", type=float, default=2.0)
 p.add_argument("--edge-soften-strength", type=float, default=0.35)
@@ -143,6 +157,8 @@ if not 0 <= a.wiggle_frames <= 120 or not 1 <= a.wiggle_fps <= 60:
 if not math.isfinite(a.wiggle_zoom_strength) or not 0 < a.wiggle_zoom_strength <= .6:
     p.error("Zoom strength must be greater than zero and no more than 0.6.")
 
+if a.auto_depth is not None and (not math.isfinite(a.auto_depth) or not 0.001 <= a.auto_depth <= 0.1):
+    p.error("Auto depth must be a share of the eye width from 0.001 to 0.1.")
 if not math.isfinite(a.wiggle_stereo_separation) or not 0 < a.wiggle_stereo_separation <= 0.2:
     p.error("Stereo animation separation must be greater than zero and no more than 0.2.")
 
@@ -222,6 +238,34 @@ frame_mode, fov, eye, target = frame_cloud(
 
 K = intrinsics(W, H, fov)
 
+# Auto depth: depth in the pair grows with baseline / distance, so one fixed
+# baseline is far too deep for a close face and shallow for a landscape.
+# Pick the baseline that puts the nearest subject and the far background the
+# requested share of the eye width apart.
+AUTO_MIN_BASELINE = 0.002
+AUTO_MAX_BASELINE = 0.120
+auto_depth = None
+if a.auto_depth is not None:
+    near_z, near_info = robust_foreground_depth(sp, K, W, H)
+    far_z = robust_far_depth(sp, K, W, H)
+    fx_auto = float(K[0, 0])
+    inverse_span = 1.0 / near_z - 1.0 / far_z if far_z > near_z else 0.0
+    depth_target = a.auto_depth
+    if inverse_span <= 0:
+        wanted = AUTO_MAX_BASELINE
+    elif a.allow_window_violations:
+        # Spread = fx * B * span, measured on the full eye width.
+        wanted = depth_target * W / (fx_auto * inverse_span)
+    else:
+        # The stereo-window crop removes about fx * B / near_z + margin from
+        # the eye width; aim at the width that remains after it.
+        wanted = depth_target * (W - a.margin_px) / (fx_auto * (inverse_span + depth_target / near_z))
+    BASELINE = min(AUTO_MAX_BASELINE, max(AUTO_MIN_BASELINE, wanted))
+    auto_depth = (depth_target, near_z, far_z, wanted, near_info)
+    print(f"Auto depth: target {depth_target:.2%} of the eye width; nearest subject Z {near_z:.4f}, "
+          f"far background Z {far_z:.4f}; baseline {BASELINE:.4f}"
+          + ("" if BASELINE == wanted else f" (limited from {wanted:.4f})"), flush=True)
+
 if a.allow_window_violations:
     K_left = K
     K_right = K
@@ -230,7 +274,7 @@ if a.allow_window_violations:
     foreground_disparity = None
     per_eye_shift = 0.0
 else:
-    zc, info = robust_foreground_depth(sp, K, W, H)
+    zc, info = (auto_depth[1], auto_depth[4]) if auto_depth else robust_foreground_depth(sp, K, W, H)
     fx = float(K[0,0])
     foreground_disparity = fx * BASELINE / zc
     per_eye_shift = (foreground_disparity + a.margin_px) / 2.0
@@ -441,6 +485,11 @@ print(f"Each eye: {W} x {H}")
 print(f"{label} SBS: {W*2} x {H}")
 print(f"Subject depth: {float(target[2]):.4f}")
 print(f"Stereo baseline: {BASELINE:.4f}")
+if auto_depth:
+    depth_target, near_z, far_z, _, _ = auto_depth
+    spread = float(K[0, 0]) * BASELINE * max(0.0, 1.0 / near_z - 1.0 / far_z)
+    print(f"Auto depth target: {depth_target:.2%} of the eye width")
+    print(f"Depth spread, nearest to far: {spread:.2f}px ({spread / W:.2%} of the eye width)")
 if a.allow_window_violations:
     print("Automatic stereo-window protection: OFF (window violations allowed)")
 else:

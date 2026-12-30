@@ -9,7 +9,7 @@ This guide explains the current photo-conversion app. If you have not installed 
 1. Open **InjectZ.app** in your **InjectZ** folder, or use your existing Dock icon.
 2. Click **Choose Photo…** for a 2D photograph, or drag one image into the window to load it as a 2D photo. See **Open an existing stereo image** for stereo inputs.
 3. Select an **engine**: **SHARP (Gaussian splats)**, **IW3**, or **Apple Reframe**. Choose an engine whose setup is complete and whose model terms permit your use.
-4. Choose a **depth** setting. With SHARP or Reframe, **Medium** is a useful starting point. With IW3, try **1.0 or 2.0** for an initial comparison; its default of 5.0 is considerably stronger.
+4. Choose a **depth** setting. With SHARP, the default **Auto (strong)** chooses the depth for each photo; try **Auto (comfortable)** if it feels too deep. With Reframe, **Medium** is a useful starting point. With IW3, try **1.0 or 2.0** for an initial comparison; its default of 5.0 is considerably stronger.
 5. Check the output format you want. If you are unsure, use **Parallel** for a side-by-side stereo pair, or **Anaglyph Dubois** if you have red/cyan glasses.
 6. Leave **Allow window violations** unchecked for your first test. Find it under **Additional Export Options**; the section may remain collapsed.
 7. Click **Convert** and wait for completion. If using Reframe, let the app operate Photos without clicking its controls or switching applications during processing.
@@ -166,12 +166,19 @@ More depth means greater separation between the two eye views. It can make the 3
 | Low | 0.010 |
 | Medium | 0.020 |
 | Strong | 0.040 |
-| Very Strong (default) | 0.060 |
+| Very Strong | 0.060 |
 | Extra Strong | 0.080 |
 | Maximum | 0.100 |
 | Extreme | 0.120 |
 
 SHARP also offers **Custom depth…**, from 0.001 to 10.000. Large values can reveal serious reconstruction errors; increase gradually. These are camera-separation controls, not distances in feet or meters.
+
+SHARP also offers two Auto choices, which choose the depth for each photo. Inject Z measures how far the nearest subject and the far background are from the camera, then picks the camera separation that puts them a set share of one eye's width apart:
+
+- **Auto (strong)** (default): about 3%, the usual depth allowance for 3D photos and screens.
+- **Auto (comfortable)**: about 1.5%, for viewers with little room for depth or anyone who finds 3D tiring.
+
+With either, a close-up face gets far less separation than a fixed setting such as Very Strong, so it is not uncomfortably deep, while a landscape can get more, up to the Extreme value (0.120). Output filenames show the value chosen, and wigglegrams and lenticular prints use it too. IW3 and Reframe keep their own settings.
 
 IW3 uses a separate **3D Strength** scale from **1.0 to 6.0**. Its numbers are not directly comparable to SHARP or Reframe numbers. A value of 0.060 and a value of 6.0 do not mean the same thing.
 

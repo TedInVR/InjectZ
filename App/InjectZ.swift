@@ -228,6 +228,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     var sharpDepthSelection = 3
+    /// SHARP Depth menu choices that pick the baseline per photo, and the
+    /// depth each aims for: nearest subject to far background as a share of
+    /// the eye width. 1.5% suits viewers with a tight depth budget; 3% is the
+    /// usual allowance for 3D photos and screens. Strong is the default.
+    static let autoDepthChoices: [(title: String, target: Double)] = [
+        ("Auto (comfortable)", 0.015), ("Auto (strong)", 0.030)]
+    static let defaultAutoDepthTitle = "Auto (strong)"
+    var autoDepthIndex: Int { 7 }
+    static func autoDepthTarget(forTitle title: String?) -> Double? {
+        autoDepthChoices.first(where: { $0.title == title })?.target
+    }
+    /// The Auto choice selected when another engine replaced the SHARP Depth menu.
+    var sharpDepthAutoTitle: String?
     var iw3StrengthSelection = 4
     var reframeAppliedPan: Double = 0
     var reframeRequestedPan: Double = 0
@@ -469,10 +482,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         c.addSubview(depthLabel)
         depthPopup = NSPopUpButton(frame: NSRect(x: 145, y: 251, width: 220, height: 30))
         depthPopup.addItems(withTitles: ["Low (0.010)", "Medium (0.020)", "Strong (0.040)", "Very Strong (0.060)", "Extra Strong (0.080)", "Maximum (0.100)", "Extreme (0.120)"])
+        depthPopup.addItems(withTitles: Self.autoDepthChoices.map(\.title))
         depthPopup.addItem(withTitle: "Custom depth…")
         depthPopup.target = self
         depthPopup.action = #selector(depthChanged(_:))
-        depthPopup.selectItem(at: 3)
+        depthPopup.selectItem(withTitle: Self.defaultAutoDepthTitle)
         c.addSubview(depthPopup)
 
         iw3ModelLabel = NSTextField(labelWithString: "IW3 Model")
@@ -885,6 +899,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         presets[name] = [
             "engine": enginePopup.indexOfSelectedItem,
             "depth": depthPopup.indexOfSelectedItem,
+            "depthChoice": Self.autoDepthTarget(forTitle: depthPopup.titleOfSelectedItem) != nil ? "auto"
+                : depthPopup.titleOfSelectedItem?.hasPrefix("Custom depth") == true ? "custom" : "preset",
             "customDepth": customSharpDepth,
             "model": iw3ModelPopup.titleOfSelectedItem ?? "DepthPro",
             "formats": selectedFormats(),
@@ -947,6 +963,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             item.title = String(format: "Custom depth (%.3f)…", customSharpDepth)
         }
         if let depth = p["depth"] as? Int, (0..<depthPopup.numberOfItems).contains(depth) { depthPopup.selectItem(at: depth) }
+        // Presets saved before Auto existed kept Custom depth at index 7.
+        if engine == 0, let depth = p["depth"] as? Int, depth == autoDepthIndex, p["depthChoice"] == nil,
+           let custom = depthPopup.itemArray.first(where: { $0.title.hasPrefix("Custom depth") }) {
+            depthPopup.select(custom)
+        }
         if let model = p["model"] as? String, iw3ModelPopup.itemTitles.contains(model) { iw3ModelPopup.selectItem(withTitle: model); iw3LastModel = model }
         let formats = Set(p["formats"] as? [String] ?? [])
         for (button, id) in zip(formatButtons, formatIDs) { button.state = formats.contains(id) ? .on : .off }
@@ -1052,7 +1073,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.window.initialFirstResponder = field
         while true {
             guard alert.runModal() == .alertFirstButtonReturn else {
-                sender.selectItem(at: 3)
+                sender.selectItem(withTitle: Self.defaultAutoDepthTitle)
                 return
             }
             let text = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
@@ -1073,6 +1094,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             depthPopup.removeItem(withTitle: item.title)
             if sharpDepthSelection > 6 { sharpDepthSelection = 3 }
         }
+        if enginePopup.indexOfSelectedItem != 0, depthPopup.item(withTitle: Self.autoDepthChoices[0].title) != nil {
+            let selected = depthPopup.titleOfSelectedItem
+            sharpDepthAutoTitle = Self.autoDepthTarget(forTitle: selected) != nil ? selected : nil
+            if sharpDepthAutoTitle != nil { depthPopup.selectItem(at: 3) }
+            for choice in Self.autoDepthChoices { depthPopup.removeItem(withTitle: choice.title) }
+            if sharpDepthSelection > 6 { sharpDepthSelection = 3 }
+        }
         let iw3 = enginePopup.indexOfSelectedItem == 1
         if iw3 {
             sharpDepthSelection = depthPopup.indexOfSelectedItem
@@ -1088,6 +1116,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 depthPopup.selectItem(at: sharpDepthSelection)
             }
             depthLabel.stringValue = "Depth"
+        }
+        if enginePopup.indexOfSelectedItem == 0, depthPopup.item(withTitle: Self.autoDepthChoices[0].title) == nil {
+            for (offset, choice) in Self.autoDepthChoices.enumerated() {
+                depthPopup.insertItem(withTitle: choice.title, at: autoDepthIndex + offset)
+            }
+            if let title = sharpDepthAutoTitle { depthPopup.selectItem(withTitle: title) }
+            sharpDepthAutoTitle = nil
         }
         if enginePopup.indexOfSelectedItem == 0,
            !depthPopup.itemArray.contains(where: { $0.title.hasPrefix("Custom depth") }) {
@@ -1983,9 +2018,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             env["TORCH_HOME"] = cache.appendingPathComponent("torch").path
             env["HF_HUB_OFFLINE"] = "1"
         } else {
+            let autoTarget = Self.autoDepthTarget(forTitle: depthPopup.titleOfSelectedItem)
             let isCustom = depthPopup.titleOfSelectedItem?.hasPrefix("Custom depth") == true
-            let sharpDepth = isCustom ? "very-strong" : ["low", "medium", "strong", "very-strong", "extra-strong", "maximum", "extreme"][depthPopup.indexOfSelectedItem]
-            depth = isCustom ? String(format: "%.3f", customSharpDepth) : sharpDepth
+            let presets = ["low", "medium", "strong", "very-strong", "extra-strong", "maximum", "extreme"]
+            let sharpDepth = presets.indices.contains(depthPopup.indexOfSelectedItem) ? presets[depthPopup.indexOfSelectedItem] : "very-strong"
+            depth = autoTarget != nil ? "auto" : isCustom ? String(format: "%.3f", customSharpDepth) : sharpDepth
             outputDir = root.appendingPathComponent("output/InjectZ-" + UUID().uuidString)
             do { try FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true) }
             catch { statusLabel.stringValue = "Could not create SHARP working folder: \(error.localizedDescription)"; return }
@@ -1993,6 +2030,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             var args = [root.appendingPathComponent("injectz_engine.py").path,
                         photo.path, "--depth", sharpDepth, "--format", format, "--output-dir", outputDir.path]
             if isCustom { args += ["--baseline", depth] }
+            if let autoTarget { args += ["--auto-depth", String(autoTarget)] }
             // A stem-only SHARP cache can otherwise reuse another folder's photo.
             if batchActive { args.append("--rebuild") }
             if keepEyes.state == .on && !existingStereo { args.append("--keep-eyes") }
@@ -2176,8 +2214,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                             }
                         }
                     } else {
-                        let baseline = ["low":"0.010", "medium":"0.020", "strong":"0.040", "very-strong":"0.060", "extra-strong":"0.080", "maximum":"0.100", "extreme":"0.120"][depth] ?? depth
-                        let generated = outputDir.appendingPathComponent("\(stem)_Parallel_InjectZ_SHARP_Baseline\(baseline).png")
+                        var baseline = ["low":"0.010", "medium":"0.020", "strong":"0.040", "very-strong":"0.060", "extra-strong":"0.080", "maximum":"0.100", "extreme":"0.120"][depth] ?? depth
+                        // Auto depth lets the renderer choose the baseline, which names the file.
+                        let renderPrefix = "\(stem)_Parallel_InjectZ_SHARP_Baseline"
+                        if let named = ((try? fm.contentsOfDirectory(atPath: outputDir.path)) ?? [])
+                            .first(where: { $0.hasPrefix(renderPrefix) && $0.hasSuffix(".png") }) {
+                            baseline = String(named.dropFirst(renderPrefix.count).dropLast(4))
+                        }
+                        let generated = outputDir.appendingPathComponent("\(renderPrefix)\(baseline).png")
                         let generatedDate = try? generated.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
                         if let generatedDate, generatedDate >= conversionStarted.addingTimeInterval(-2) {
                             if !formats.isEmpty && !existingStereo {
