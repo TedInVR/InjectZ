@@ -477,6 +477,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         depthPopup.action = #selector(depthChanged(_:))
         depthPopup.selectItem(at: 1)
         c.addSubview(depthPopup)
+        updateDepthTooltips()
 
         iw3ModelLabel = NSTextField(labelWithString: "IW3 Model")
         iw3ModelLabel.frame = NSRect(x: 380, y: 295, width: 160, height: 24)
@@ -493,8 +494,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let names = ["Parallel", "Crossview", "Anaglyph Full Color", "Anaglyph Half Color", "Anaglyph Dubois"]
         let positions: [(CGFloat, CGFloat, CGFloat)] = [(145, 211, 110), (265, 211, 110), (385, 211, 205),
                                                        (145, 187, 200), (355, 187, 200)]
+        let formatHelp = [
+            "Left eye on the left, right eye on the right. View with parallel free-viewing or a compatible stereo viewer.",
+            "Right eye on the left, left eye on the right. Cross your eyes to fuse the pair.",
+            "Red/cyan glasses: retains more color using the left red and right cyan channels; strong colors may cause eye rivalry.",
+            "Red/cyan glasses: uses a grayscale left-eye red channel to reduce color rivalry while retaining some color.",
+            "Red/cyan glasses: uses the Dubois color transform to balance color and reduce ghosting; results depend on the glasses."
+        ]
         for i in names.indices {
             let button = NSButton(checkboxWithTitle: names[i], target: nil, action: nil)
+            button.toolTip = formatHelp[i]
             button.frame = NSRect(x: positions[i].0, y: positions[i].1, width: positions[i].2, height: 24)
             button.state = i == 0 ? .on : .off
             c.addSubview(button)
@@ -616,16 +625,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         inSection(cornerLabel, 260, 112, 70)
         inSection(cornersPopup, 330, 109, 215, 30)
         wiggleOption = NSButton(checkboxWithTitle: "Create Multi-Frame Wigglegram", target: nil, action: nil)
-        wiggleOption.toolTip = "For an imported stereo pair SHARP reconstructs the left eye; the wigglegram does not use the right eye."
+        wiggleOption.toolTip = "Create an animated MP4 from multiple SHARP camera views. For an imported stereo pair, SHARP reconstructs the left eye only."
         inSection(wiggleOption, 20, 78, 270)
         let framesLabel = NSTextField(labelWithString: "Middle frames")
+        framesLabel.toolTip = "Number of intermediate views between the two ends; 60 middle frames produce 62 total views. More frames increase rendering time and, at the same playback speed, slow the cycle."
         inSection(framesLabel, 290, 78, 100)
         wiggleFrames = NSPopUpButton(frame: .zero)
         wiggleFrames.addItems(withTitles: ["4", "8", "16", "20", "24", "25", "32", "48", "50", "60", "80", "100", "120"]); wiggleFrames.selectItem(withTitle: "60")
-        wiggleFrames.toolTip = "The exported sequence includes both end views in addition to these middle views."
+        wiggleFrames.toolTip = framesLabel.toolTip
         inSection(wiggleFrames, 390, 75, 62, 30)
         wiggleFPS = NSPopUpButton(frame: .zero)
         wiggleFPS.addItems(withTitles: ["6 fps", "12 fps", "24 fps", "30 fps", "60 fps"]); wiggleFPS.selectItem(withTitle: "12 fps")
+        wiggleFPS.toolTip = "Playback frames per second. Lower values slow the animation but may look less smooth."
         inSection(wiggleFPS, 455, 75, 100, 30)
         let presetLabel = NSTextField(labelWithString: "Preset")
         inSection(presetLabel, 20, 38, 55)
@@ -641,16 +652,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         inSection(savePresetButton, 270, 1, 165, 30)
         inSection(deletePresetButton, 440, 1, 100, 30)
         let motionLabel = NSTextField(labelWithString: "Motion")
+        motionLabel.toolTip = "Choose the virtual camera path for the animation; lenticular export requires Side to Side."
         inSection(motionLabel, 20, 123, 55)
         wiggleMotion = NSPopUpButton(frame: .zero)
         wiggleMotion.addItems(withTitles: ["Side to Side", "Zoom In / Out", "Circular / Oval", "Square: Forward / Right", "Rise / Forward Loop"])
-        wiggleMotion.toolTip = "Choose sideways movement or a forward-and-back virtual camera move."
+        wiggleMotion.toolTip = motionLabel.toolTip
         inSection(wiggleMotion, 75, 119, 190, 30)
         let zoomLabel = NSTextField(labelWithString: "Zoom strength")
+        zoomLabel.toolTip = "Controls forward travel in zoom and looping camera paths. Greater movement can expose incomplete edges."
         inSection(zoomLabel, 275, 123, 110)
         wiggleZoomStrength = NSPopUpButton(frame: .zero)
         wiggleZoomStrength.addItems(withTitles: ["Gentle", "Medium", "Strong", "2× Strong", "3× Strong"])
-        wiggleZoomStrength.toolTip = "Controls forward travel for Zoom In / Out."
+        wiggleZoomStrength.toolTip = zoomLabel.toolTip
         inSection(wiggleZoomStrength, 390, 119, 155, 30)
         wiggleViews = NSButton(checkboxWithTitle: "Export all views as PNGs", target: nil, action: nil)
         wiggleViews.toolTip = "Save one numbered one-way sequence including both end views; no interlacing is performed."
@@ -737,23 +750,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         lenticularEnabled.toolTip = "Produces an experimental interlaced PNG for vertical 3D lenses. Validate pitch and phase with a physical test print. Angle and distance are recorded, not used to choose view count."
         inLenticular(lenticularEnabled, 15, 155, 230)
         lenticularJPEG = NSButton(checkboxWithTitle: "Also export JPEG views", target: nil, action: nil)
+        lenticularJPEG.toolTip = "Save the selected individual views as JPEGs in a folder for use in an external interlacing program."
         inLenticular(lenticularJPEG, 275, 155, 230)
-        func field(_ label: String, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat = 75) -> NSTextField {
-            let text = NSTextField(labelWithString: label); inLenticular(text, x, y + 3, width)
-            let input = NSTextField(frame: .zero); inLenticular(input, x + width, y, 58, 25); return input
+        func field(_ label: String, _ x: CGFloat, _ y: CGFloat, _ width: CGFloat = 75, help: String) -> NSTextField {
+            let text = NSTextField(labelWithString: label); text.toolTip = help; inLenticular(text, x, y + 3, width)
+            let input = NSTextField(frame: .zero); input.toolTip = help; inLenticular(input, x + width, y, 58, 25); return input
         }
-        lenticularWidth = field("Width (in)", 15, 120)
-        lenticularHeight = field("Height (in)", 160, 120)
-        lenticularPitch = field("Tested LPI", 310, 120, 85)
-        lenticularAngle = field("Angle (°)", 15, 86)
-        lenticularDistance = field("Distance (in)", 160, 86, 85)
-        lenticularPhase = field("Phase 0–1", 310, 86, 85); lenticularPhase.stringValue = "0"
-        let ppiLabel = NSTextField(labelWithString: "PPI"); inLenticular(ppiLabel, 15, 50, 35)
-        lenticularPPI = NSPopUpButton(frame: .zero); lenticularPPI.addItems(withTitles: ["600", "720", "1200", "1440"]); lenticularPPI.selectItem(withTitle: "720"); inLenticular(lenticularPPI, 50, 47, 85, 30)
-        let viewsLabel = NSTextField(labelWithString: "Views"); inLenticular(viewsLabel, 160, 50, 55)
-        lenticularViews = NSPopUpButton(frame: .zero); lenticularViews.toolTip = "Choose how many evenly spaced views to interlace; must not exceed PPI / tested LPI. Angle and distance do not choose this automatically."; lenticularViews.addItems(withTitles: ["2", "4", "6", "8", "10", "12", "16", "20", "24", "32", "48", "50", "60", "80", "100", "120"]); lenticularViews.selectItem(withTitle: "8"); inLenticular(lenticularViews, 215, 47, 75, 30)
-        lenticularReverse = NSButton(checkboxWithTitle: "Reverse views", target: nil, action: nil); inLenticular(lenticularReverse, 310, 50, 150)
+        lenticularWidth = field("Width (in)", 15, 120, help: "Finished print width in inches. Together with PPI, this determines the image's pixel width.")
+        lenticularHeight = field("Height (in)", 160, 120, help: "Finished print height in inches. Together with PPI, this determines the image's pixel height.")
+        lenticularPitch = field("Tested LPI", 310, 120, 85, help: "Pitch-tested lens lines per inch for your sheet and printer. Enter the measured value, including decimals, from a physical pitch test.")
+        lenticularAngle = field("Angle (°)", 15, 86, help: "Viewing angle of your lenticular sheet in degrees. Saved as information in the PNG; it does not automatically change the view count.")
+        lenticularDistance = field("Distance (in)", 160, 86, 85, help: "Intended viewing distance in inches. Saved as information in the PNG; it does not automatically change the view count.")
+        lenticularPhase = field("Phase 0–1", 310, 86, 85, help: "Shifts the interlaced stripes relative to the lenses by a fraction of one lens. Use 0 to start; a physical test may show an adjustment is needed. Values must be at least 0 and less than 1."); lenticularPhase.stringValue = "0"
+        let ppiHelp = "Output image pixels per inch, not printer ink-dot DPI. Common starting points: 600 or 1200 for Canon, 720 or 1440 for Epson; check your printer workflow."
+        let ppiLabel = NSTextField(labelWithString: "PPI"); ppiLabel.toolTip = ppiHelp; inLenticular(ppiLabel, 15, 50, 35)
+        lenticularPPI = NSPopUpButton(frame: .zero); lenticularPPI.toolTip = ppiHelp; lenticularPPI.addItems(withTitles: ["600", "720", "1200", "1440"]); lenticularPPI.selectItem(withTitle: "720"); inLenticular(lenticularPPI, 50, 47, 85, 30)
+        let viewsHelp = "Number of evenly spaced rendered views to interlace, including both endpoints. It cannot exceed Middle frames plus 2, or the whole number of pixels per lens (PPI divided by tested LPI)."
+        let viewsLabel = NSTextField(labelWithString: "Views"); viewsLabel.toolTip = viewsHelp; inLenticular(viewsLabel, 160, 50, 55)
+        lenticularViews = NSPopUpButton(frame: .zero); lenticularViews.toolTip = viewsHelp; lenticularViews.addItems(withTitles: ["2", "4", "6", "8", "10", "12", "16", "20", "24", "32", "48", "50", "60", "80", "100", "120"]); lenticularViews.selectItem(withTitle: "8"); inLenticular(lenticularViews, 215, 47, 75, 30)
+        lenticularReverse = NSButton(checkboxWithTitle: "Reverse views", target: nil, action: nil); lenticularReverse.toolTip = "Reverse the order of views in the lenticular image; test the print to find the correct depth direction."; inLenticular(lenticularReverse, 310, 50, 150)
         let info = NSTextField(labelWithString: "Side-to-side views • Print at actual size • Pitch test required")
+        info.toolTip = "Select Side to Side, print the finished file at actual size without scaling, and pitch-test the sheet with your printer."
         info.font = .systemFont(ofSize: 11); info.textColor = .secondaryLabelColor
         inLenticular(info, 15, 15, 525)
         lenticularSection.isHidden = true
@@ -1062,6 +1079,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusLabel.stringValue = "Preset deleted: \(name)"
     }
 
+    func updateDepthTooltips() {
+        let text: String
+        switch enginePopup.indexOfSelectedItem {
+        case 0:
+            text = "SHARP estimates the near-to-far horizontal disparity as a percentage of the final eye image width and adjusts camera separation for each photo. It is an estimate, not a guaranteed measured maximum."
+        case 1:
+            text = "IW3 3D Strength controls the amount of stereo separation applied using the depth map. Its scale is different from SHARP percentages."
+        default:
+            text = "Apple Reframe depth controls the requested camera pan for its generated view. Its scale is different from SHARP percentages."
+        }
+        depthLabel.toolTip = text
+        depthPopup.toolTip = text
+    }
+
     @objc func depthChanged(_ sender: NSPopUpButton) {
         guard enginePopup.indexOfSelectedItem == 0 else { return }
         guard sender.indexOfSelectedItem == 5 else {
@@ -1086,7 +1117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let value = Double(text), value.isFinite, value >= 0 {
                 sharpCustomPercent = value
                 sharpDepthSelection = 5
-                sender.toolTip = String(format: "Custom estimated disparity: %g%%", value)
+                updateDepthTooltips()
                 return
             }
             alert.informativeText = "Please enter a number of 0 or greater."
@@ -1118,6 +1149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             depthMenuEngine = selectedEngine
         }
         depthLabel.stringValue = iw3 ? "3D Strength" : "Depth"
+        updateDepthTooltips()
         iw3ModelLabel.isHidden = !iw3
         if iw3 { refreshIW3Models() }
         iw3ModelPopup.isHidden = !iw3

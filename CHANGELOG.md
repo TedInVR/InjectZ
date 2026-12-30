@@ -1,3 +1,7 @@
+# 0.3.43 — Clearer hover help
+
+- Explain stereo formats, engine-specific depth, wigglegram controls and lenticular settings when hovering over their labels or controls.
+
 # 0.3.42 — SHARP export filenames
 
 - Name SHARP exports using the selected depth percentage instead of the calculated camera separation.
