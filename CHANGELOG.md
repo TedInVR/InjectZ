@@ -1,3 +1,8 @@
+# 0.3.44 — Percentage depth for IW3 and Reframe
+
+- Offer the same percentage depth choices for photo conversions in IW3 and Apple Reframe, preserving older saved settings.
+- Estimate IW3 separation from the mapped depth and measure Reframe views to approach the chosen value.
+
 # 0.3.43 — Clearer hover help
 
 - Explain stereo formats, engine-specific depth, wigglegram controls and lenticular settings when hovering over their labels or controls.

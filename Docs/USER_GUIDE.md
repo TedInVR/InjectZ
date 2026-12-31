@@ -9,7 +9,7 @@ This guide explains the current photo-conversion app. If you have not installed 
 1. Open **InjectZ.app** in your **InjectZ** folder, or use your existing Dock icon.
 2. Click **Choose Photo…** for a 2D photograph, or drag one image into the window to load it as a 2D photo. See **Open an existing stereo image** for stereo inputs.
 3. Select an **engine**: **SHARP (Gaussian splats)**, **IW3**, or **Apple Reframe**. Choose an engine whose setup is complete and whose model terms permit your use.
-4. Choose a **depth** setting. With SHARP, **3% (Average)** is the default starting point. With Reframe, **Medium** is a useful starting point. With IW3, try **1.0 or 2.0** for an initial comparison; its default of 5.0 is considerably stronger.
+4. Choose a **depth** setting. **3% (Average)** is the default starting point for SHARP, IW3, and Apple Reframe.
 5. Check the output format you want. If you are unsure, use **Parallel** for a side-by-side stereo pair, or **Anaglyph Dubois** if you have red/cyan glasses.
 6. Leave **Allow window violations** unchecked for your first test. Find it under **Additional Export Options**; the section may remain collapsed.
 7. Click **Convert** and wait for completion. If using Reframe, let the app operate Photos without clicking its controls or switching applications during processing.
@@ -167,7 +167,7 @@ SHARP offers **2% (Weak)**, **3% (Average)** (the default), **5% (Strong)**, **7
 
 The chosen SHARP depth also sets the camera separation used for wigglegrams and lenticular views. Stereo-window protection can change the final eye width, and its crop is taken into account when estimating the target.
 
-Apple Reframe retains its existing camera-pan settings. IW3 retains its separate **3D Strength** scale from **1.0 to 6.0**. These settings are not directly comparable to the SHARP percentages.
+IW3 and Apple Reframe offer the same percentage choices for photo conversion. IW3 estimates the necessary separation from the mapped depth. Depending on the model, method, and window treatment, actual disparity can differ. Reframe measures matching detail in its generated pair and may render up to three times to approach the target; it uses the closest measured result and reports the estimate. Photos may limit the movement, and scenes without enough reliable matching detail cannot be measured. The percentage is an estimate, not a guarantee. Existing IW3 and Reframe presets retain their original settings as **Legacy strength** or **Legacy pan**. The separate IW3 video window keeps its own video settings.
 
 ## Stereo-window protection
 

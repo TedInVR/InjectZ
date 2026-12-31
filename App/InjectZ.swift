@@ -231,8 +231,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var sharpCustomPercent: Double = 3.0
     var sharpLegacyBaseline: Double?
     var depthMenuEngine = 0
-    var reframeDepthSelection = 3
-    var iw3StrengthSelection = 4
+    var reframeDepthSelection = 1
+    var iw3StrengthSelection = 1
+    var iw3CustomPercent: Double = 3.0
+    var reframeCustomPercent: Double = 3.0
+    var iw3LegacyStrength: Double?
+    var reframeLegacyPan: Double?
     var reframeAppliedPan: Double = 0
     var reframeRequestedPan: Double = 0
 
@@ -906,6 +910,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             "engine": enginePopup.indexOfSelectedItem,
             "depth": depthPopup.indexOfSelectedItem,
             "customDepth": customSharpDepth,
+            "depthPercentVersion": 1,
+            "engineCustomPercent": enginePopup.indexOfSelectedItem == 1 ? iw3CustomPercent : reframeCustomPercent,
+            "engineLegacyValue": enginePopup.indexOfSelectedItem == 1 && depthPopup.indexOfSelectedItem == 6 ? (iw3LegacyStrength ?? -1) : (enginePopup.indexOfSelectedItem == 2 && depthPopup.indexOfSelectedItem == 6 ? (reframeLegacyPan ?? -1) : -1),
             "sharpPercentVersion": 1,
             "sharpCustomPercent": sharpCustomPercent,
             "sharpLegacyBaseline": (enginePopup.indexOfSelectedItem == 0 && depthPopup.indexOfSelectedItem == 6) ? (sharpLegacyBaseline ?? 0.060) : -1.0,
@@ -985,8 +992,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 sharpDepthSelection = max(0, min(5, oldDepth))
                 depthPopup.selectItem(at: sharpDepthSelection)
             }
-        } else if let depth = p["depth"] as? Int, (0..<depthPopup.numberOfItems).contains(depth) {
-            depthPopup.selectItem(at: depth)
+        } else {
+            let oldIndex = p["depth"] as? Int ?? (engine == 1 ? 4 : 3)
+            let custom = p["engineCustomPercent"] as? Double ?? 3.0
+            let savedLegacy = p["engineLegacyValue"] as? Double ?? -1
+            let oldValues = engine == 1 ? [1.0, 2.0, 3.0, 4.0, 5.0, 6.0] : [0.010, 0.020, 0.040, 0.060, 0.080, 0.100, 0.120]
+            let legacy: Double? = p["depthPercentVersion"] == nil ? oldValues[max(0, min(oldValues.count-1, oldIndex))] : (savedLegacy >= 0 ? savedLegacy : nil)
+            if engine == 1 { iw3CustomPercent = custom; iw3LegacyStrength = legacy }
+            else { reframeCustomPercent = custom; reframeLegacyPan = legacy }
+            if let existing = depthPopup.itemArray.first(where: { $0.title.hasPrefix("Legacy ") }) { depthPopup.removeItem(withTitle: existing.title) }
+            if let value = legacy {
+                depthPopup.addItem(withTitle: String(format: engine == 1 ? "Legacy strength (%.3f)" : "Legacy pan (%.3f)", value))
+                depthPopup.selectItem(at: 6)
+            } else { depthPopup.selectItem(at: max(0, min(5, oldIndex))) }
+            if engine == 1 { iw3StrengthSelection = depthPopup.indexOfSelectedItem }
+            else { reframeDepthSelection = depthPopup.indexOfSelectedItem }
         }
         if let model = p["model"] as? String, iw3ModelPopup.itemTitles.contains(model) { iw3ModelPopup.selectItem(withTitle: model); iw3LastModel = model }
         let formats = Set(p["formats"] as? [String] ?? [])
@@ -1085,43 +1105,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case 0:
             text = "SHARP estimates the near-to-far horizontal disparity as a percentage of the final eye image width and adjusts camera separation for each photo. It is an estimate, not a guaranteed measured maximum."
         case 1:
-            text = "IW3 3D Strength controls the amount of stereo separation applied using the depth map. Its scale is different from SHARP percentages."
+            text = "IW3 estimates near-to-far disparity as a percentage of eye width from the mapped depth. Actual stereo disparity may vary by model and conversion method."
         default:
-            text = "Apple Reframe depth controls the requested camera pan for its generated view. Its scale is different from SHARP percentages."
+            text = "Reframe estimates disparity from the generated views and adjusts camera pan toward the selected percentage. Photos may limit movement or the scene may be difficult to measure."
         }
         depthLabel.toolTip = text
         depthPopup.toolTip = text
     }
 
     @objc func depthChanged(_ sender: NSPopUpButton) {
-        guard enginePopup.indexOfSelectedItem == 0 else { return }
-        guard sender.indexOfSelectedItem == 5 else {
-            sharpDepthSelection = sender.indexOfSelectedItem
+        let engine = enginePopup.indexOfSelectedItem
+        let previous = engine == 0 ? sharpDepthSelection : (engine == 1 ? iw3StrengthSelection : reframeDepthSelection)
+        if sender.indexOfSelectedItem != 5 {
+            if engine == 0 { sharpDepthSelection = sender.indexOfSelectedItem }
+            else if engine == 1 { iw3StrengthSelection = sender.indexOfSelectedItem }
+            else { reframeDepthSelection = sender.indexOfSelectedItem }
             return
         }
         let alert = NSAlert()
-        alert.messageText = "Custom SHARP depth"
+        alert.messageText = "Custom Depth"
         alert.informativeText = "Enter the estimated near-to-far disparity percentage you want. Higher values can reveal missing edges or require more cropping."
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 26))
-        field.stringValue = String(format: "%g", sharpCustomPercent)
+        let current = engine == 0 ? sharpCustomPercent : (engine == 1 ? iw3CustomPercent : reframeCustomPercent)
+        field.stringValue = String(format: "%g", current)
         alert.accessoryView = field
-        alert.addButton(withTitle: "Use Depth")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Use Depth"); alert.addButton(withTitle: "Cancel")
         alert.window.initialFirstResponder = field
         while true {
             guard alert.runModal() == .alertFirstButtonReturn else {
-                sender.selectItem(at: max(0, min(sharpDepthSelection, sender.numberOfItems - 1)))
-                return
+                sender.selectItem(at: max(0, min(previous, sender.numberOfItems - 1))); return
             }
             let text = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
             if let value = Double(text), value.isFinite, value >= 0 {
-                sharpCustomPercent = value
-                sharpDepthSelection = 5
-                updateDepthTooltips()
-                return
+                if engine == 0 { sharpCustomPercent = value; sharpDepthSelection = 5 }
+                else if engine == 1 { iw3CustomPercent = value; iw3StrengthSelection = 5 }
+                else { reframeCustomPercent = value; reframeDepthSelection = 5 }
+                updateDepthTooltips(); return
             }
             alert.informativeText = "Please enter a number of 0 or greater."
         }
+    }
+
+    func selectedDepthPercent() -> Double {
+        let index = depthPopup.indexOfSelectedItem
+        if index == 5 {
+            return enginePopup.indexOfSelectedItem == 0 ? sharpCustomPercent : (enginePopup.indexOfSelectedItem == 1 ? iw3CustomPercent : reframeCustomPercent)
+        }
+        return [2.0, 3.0, 5.0, 7.0, 9.0][max(0, min(4, index))]
     }
 
     @objc func engineChanged() {
@@ -1139,16 +1169,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     depthPopup.addItem(withTitle: String(format: "Legacy baseline (%.3f)", legacy))
                 }
                 depthPopup.selectItem(at: max(0, min(sharpDepthSelection, depthPopup.numberOfItems - 1)))
-            } else if iw3 {
-                depthPopup.addItems(withTitles: ["1.0", "2.0", "3.0", "4.0", "5.0", "6.0"])
-                depthPopup.selectItem(at: max(0, min(iw3StrengthSelection, 5)))
             } else {
-                depthPopup.addItems(withTitles: ["Low (0.010)", "Medium (0.020)", "Strong (0.040)", "Very Strong (0.060)", "Extra Strong (0.080)", "Maximum (0.100)", "Extreme (0.120)"])
-                depthPopup.selectItem(at: max(0, min(reframeDepthSelection, 6)))
+                depthPopup.addItems(withTitles: ["2% (Weak)", "3% (Average)", "5% (Strong)", "7% (Very Strong)", "9% (Extreme)", "Custom"])
+                let legacy = iw3 ? iw3LegacyStrength : reframeLegacyPan
+                if let value = legacy { depthPopup.addItem(withTitle: String(format: iw3 ? "Legacy strength (%.3f)" : "Legacy pan (%.3f)", value)) }
+                let selected = iw3 ? iw3StrengthSelection : reframeDepthSelection
+                depthPopup.selectItem(at: max(0, min(selected, depthPopup.numberOfItems - 1)))
             }
             depthMenuEngine = selectedEngine
         }
-        depthLabel.stringValue = iw3 ? "3D Strength" : "Depth"
+        depthLabel.stringValue = "Depth"
         updateDepthTooltips()
         iw3ModelLabel.isHidden = !iw3
         if iw3 { refreshIW3Models() }
@@ -2011,7 +2041,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 statusLabel.stringValue = "IW3 development runtime is missing."
                 return
             }
-            depth = depthPopup.titleOfSelectedItem ?? "5.0"
+            let legacy = depthPopup.indexOfSelectedItem == 6 ? iw3LegacyStrength : nil
+            let target = selectedDepthPercent()
+            depth = legacy.map { String(format: "%.3f", $0) } ?? String(format: "%.15g", target)
             outputDir = runDir
             task.executableURL = python
             task.currentDirectoryURL = source
@@ -2022,9 +2054,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return
             }
             var args = [root.appendingPathComponent("Development/IW3/photo_iw3.py").path, "-i", photo.path, "-o", runDir.path,
-                        "--method", methodPopup?.titleOfSelectedItem ?? "forward_inpaint", "--divergence", depth,
+                        "--method", methodPopup?.titleOfSelectedItem ?? "forward_inpaint", "--divergence", legacy.map { String($0) } ?? String(min(6.0, target)),
                         "--convergence", String(convergence), "--depth-model",
                         self.iw3ModelPopup.titleOfSelectedItem ?? "DepthPro"]
+            if !depthMapOnly && legacy == nil { args += ["--injectz-target-depth", String(target)] }
             if foreground != 0 { args += ["--foreground-scale", String(foreground)] }
             if allowWindowViolations.state == .off && preserveBorder?.state != .off { args.append("--preserve-screen-border") }
             if depthAA?.state == .on { args.append("--depth-aa") }
@@ -3028,35 +3061,77 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             statusLabel.stringValue = "Could not verify selected photo: \(error.localizedDescription)"
             return
         }
-        statusLabel.stringValue = "Selected photo verified; opening Reframe editor…"
-        guard enterReframeEditor() else { return }
-         // No assumption that selecting an item opens its Reframe editor.
-         // Require the expected controls before changing any sliders.
-        guard editReframeRight(pan: [0.010, 0.020, 0.040, 0.060, 0.080, 0.100, 0.120][max(0, min(6, depthPopup.indexOfSelectedItem))]) else { return }
         let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("InjectZ/Development/Reframe")
-        let exporter = Process()
-        exporter.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-        exporter.arguments = [dir.appendingPathComponent("ExportSelectedEye.applescript").path, album, work.appendingPathComponent("Exports").path, selectedName]
-        let log = Pipe(); exporter.standardOutput = log; exporter.standardError = log
+        let python = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("InjectZ/Development/IW3/python/bin/python")
+        guard FileManager.default.isExecutableFile(atPath: python.path) else {
+            statusLabel.stringValue = "IW3 Python environment not found; working copies preserved."
+            return
+        }
+        let target: Double? = depthPopup.indexOfSelectedItem == 6 ? nil : selectedDepthPercent()
+        let token = target.map { String(format: "%.15g", $0) } ?? String(format: "%.4f", reframeLegacyPan ?? 0.060)
+        var nextPan = target == nil ? (reframeLegacyPan ?? 0.060) : (target == 0 ? 0.0 : 0.060)
+        var chosenWork: URL? = nil
+        var chosenPan = 0.0
+        var bestEstimate: Double? = nil
+        var bestError = Double.infinity
         do {
-            try exporter.run()
-            exporter.waitUntilExit()
-            guard exporter.terminationStatus == 0 else {
-                statusLabel.stringValue = "RIGHT edited export failed. Working album preserved."
-                return
+            for attempt in 0..<(target == nil ? 1 : 3) {
+                statusLabel.stringValue = "Reframe depth: rendering view \(attempt + 1)…"
+                guard enterReframeEditor(), editReframeRight(pan: nextPan) else { return }
+                let attemptWork = target == nil ? work : work.appendingPathComponent("DepthAttempt-\(attempt + 1)")
+                try FileManager.default.createDirectory(at: attemptWork, withIntermediateDirectories: true)
+                let exporter = Process()
+                exporter.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+                exporter.arguments = [dir.appendingPathComponent("ExportSelectedEye.applescript").path, album, attemptWork.appendingPathComponent("Exports").path, selectedName]
+                let exportLog = attemptWork.appendingPathComponent("ExportSelectedEye.log")
+                guard FileManager.default.createFile(atPath: exportLog.path, contents: nil),
+                      let exportHandle = FileHandle(forWritingAtPath: exportLog.path) else {
+                    statusLabel.stringValue = "Cannot create Reframe export log; working copy preserved."; return
+                }
+                exporter.standardOutput = exportHandle; exporter.standardError = exportHandle
+                do { try exporter.run() } catch { try? exportHandle.close(); throw error }
+                let deadline = Date().addingTimeInterval(90)
+                while exporter.isRunning && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
+                if exporter.isRunning { exporter.terminate() }
+                exporter.waitUntilExit(); try? exportHandle.close()
+                let exportText = (try? String(contentsOf: exportLog, encoding: .utf8)) ?? ""
+                guard Date() < deadline, exporter.terminationStatus == 0 else {
+                    statusLabel.stringValue = "RIGHT edited export failed; working album preserved. " + String(exportText.suffix(300)); return
+                }
+                guard let desired = target else { chosenWork = attemptWork; chosenPan = reframeAppliedPan; break }
+                let estimate: Double
+                if desired == 0 { estimate = 0 }
+                else {
+                    let rightDir = attemptWork.appendingPathComponent("Exports/RIGHT")
+                    let candidates = ((try? FileManager.default.contentsOfDirectory(at: rightDir, includingPropertiesForKeys: nil)) ?? []).filter { ["jpg", "jpeg", "png", "tif", "tiff", "heic"].contains($0.pathExtension.lowercased()) }
+                    guard candidates.count == 1 else { statusLabel.stringValue = "Could not find Reframe view for measurement; working copy preserved."; return }
+                    let measure = Process(); measure.executableURL = python
+                    var measureArgs = [dir.appendingPathComponent("ParallaxMeasure.py").path, source.path, candidates[0].path, "--pan", String(reframeAppliedPan)]
+                    if allowWindowViolations.state == .on { measureArgs.append("--allow-window-violations") }
+                    measure.arguments = measureArgs
+                    let measureLog = Pipe(); measure.standardOutput = measureLog; measure.standardError = measureLog
+                    try measure.run()
+                    let measureData = measureLog.fileHandleForReading.readDataToEndOfFile(); measure.waitUntilExit()
+                    guard measure.terminationStatus == 0,
+                          let data = try? JSONSerialization.jsonObject(with: measureData) as? [String: Any],
+                          let value = data["percent"] as? Double, value.isFinite else {
+                        statusLabel.stringValue = "Could not measure Reframe depth; working copy preserved. " + String((String(data: measureData, encoding: .utf8) ?? "").suffix(250)); return
+                    }
+                    estimate = value
+                }
+                let error = abs(estimate - desired)
+                if error < bestError { bestError = error; bestEstimate = estimate; chosenWork = attemptWork; chosenPan = reframeAppliedPan }
+                if error <= max(0.25, desired * 0.1) || desired == 0 { break }
+                guard estimate > 0.001, reframeAppliedPan > 0 else { break }
+                let adjusted = max(0.001, min(0.17, reframeAppliedPan * desired / estimate))
+                if abs(adjusted - nextPan) < 0.003 { break }
+                nextPan = adjusted
             }
+            guard let chosenWork = chosenWork else { statusLabel.stringValue = "No Reframe view was produced; working copies preserved."; return }
             let finisher = Process()
-            // The dedicated IW3 environment has Pillow; macOS /usr/bin/python3 does not.
-            // Do not modify system Python or touch the existing IW3 installation.
-            let python = FileManager.default.homeDirectoryForCurrentUser
-                .appendingPathComponent("InjectZ/Development/IW3/python/bin/python")
-            guard FileManager.default.isExecutableFile(atPath: python.path) else {
-                statusLabel.stringValue = "RIGHT export preserved; IW3 Python environment not found."
-                return
-            }
             finisher.executableURL = python
-            var finishArguments = [dir.appendingPathComponent("FinishSingleRight.py").path, work.path, source.path,
-                                   "--pan", String(format: "%.4f", reframeAppliedPan)] + finishingArguments() + ["--formats"] + formats
+            var finishArguments = [dir.appendingPathComponent("FinishSingleRight.py").path, chosenWork.path, source.path,
+                                   "--pan", String(format: "%.8f", chosenPan), "--depth-token", token] + finishingArguments() + ["--formats"] + formats
             if allowWindowViolations.state == .on { finishArguments.append("--allow-window-violations") }
             finisher.arguments = finishArguments
             let finishLog = Pipe()
@@ -3072,10 +3147,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                    let output = outputs.first {
                     lastOutput = URL(fileURLWithPath: output)
                     revealButton.isEnabled = true
-                    let limited = reframeAppliedPan < reframeRequestedPan - 0.003
-                    statusLabel.stringValue = limited
-                        ? "Reframe saved. Photos limited pan to \(String(format: "%.4f", reframeAppliedPan)); depth may be weak (requested \(String(format: "%.4f", reframeRequestedPan)))."
-                        : "Reframe complete: \(formats.count) format(s) — \(lastOutput!.lastPathComponent)"
+                    if let target = target, let estimate = bestEstimate {
+                        statusLabel.stringValue = String(format: "Reframe complete: requested %.2f%%; estimated %.2f%%.", target, estimate)
+                    } else {
+                        let limited = reframeAppliedPan < reframeRequestedPan - 0.003
+                        statusLabel.stringValue = limited ? "Reframe saved; Photos limited the requested pan." : "Reframe complete: \(formats.count) format(s) — \(lastOutput!.lastPathComponent)"
+                    }
                     completed = true
                     if !removeCompletedWorkingAlbum(album: album, work: work) {
                         statusLabel.stringValue += " Conversion saved, but Photos cleanup/quit was not confirmed; see RemoveCompletedAlbum.log in the working session."

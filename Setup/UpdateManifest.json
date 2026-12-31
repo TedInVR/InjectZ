@@ -1,10 +1,10 @@
 {
-  "version": "0.3.43",
+  "version": "0.3.44",
   "format": 1,
   "files": {
     "App/InjectZ.swift": {
       "algorithm": "sha256",
-      "digest": "8a66259b76ef2a292e8ceb61c66436e05158c0716819c2fbbb56cff8084c84d3"
+      "digest": "4cfdc823b382dd4aa77a6dbd98cc6d7430ab3dbcaa930e2862a0dbe2fbfbd641"
     },
     "Assets/AudioAlerts/Inject Z Conversion Complete - usesuno.com.m4a": {
       "algorithm": "git-blob-sha1",
@@ -196,7 +196,7 @@
     },
     "Assets/InjectZ_User_Guide.html": {
       "algorithm": "sha256",
-      "digest": "0fbc9ac1d7c572744c4e3073ac018478705ce9c713b0e4bf1c9ed216153e660a"
+      "digest": "0dcb5fa15119876cfa34827f3cfd734c9098e010394a7ba58ef42b88a1213ab0"
     },
     "IW3/IW3SettingHelp.json": {
       "algorithm": "git-blob-sha1",
@@ -207,8 +207,8 @@
       "digest": "4e3d23b38d885a542616e3ea86601ced6afee6cd"
     },
     "IW3/photo_iw3.py": {
-      "algorithm": "git-blob-sha1",
-      "digest": "0ac399ba07f0571420918d872c3cf1fbbd580c82"
+      "algorithm": "sha256",
+      "digest": "3dfe30762f2b8c85c0e165a4de84b7946dd8f0b28ef784a86a70372a98d64a53"
     },
     "Reframe/ExportEditedAlbum.applescript": {
       "algorithm": "git-blob-sha1",
@@ -232,7 +232,7 @@
     },
     "Reframe/FinishSingleRight.py": {
       "algorithm": "sha256",
-      "digest": "406372c3f72da6d3957ecb35fc3eb894e8ed87f4f560924b113298e9c7683418"
+      "digest": "9a7f699c74c6788ac6e2db5aca4ca278cf3726b5edba8f17ff7380dd135eb09c"
     },
     "Reframe/ImportWorkingCopies.applescript": {
       "algorithm": "git-blob-sha1",
@@ -328,7 +328,7 @@
     },
     "Setup/UpdateRelease.json": {
       "algorithm": "sha256",
-      "digest": "a50e24c72433fbd4e1a960ebd71ded870535ecf302517e0b5353e06c37640dbf"
+      "digest": "0b05fe8e4c86bc19eec702282d99a0bcc6b222c9611c45ece95045f0a03478a2"
     },
     "Setup/injectz_update.py": {
       "algorithm": "sha256",
@@ -344,11 +344,11 @@
     },
     "Setup/BUILD_SOURCE.command": {
       "algorithm": "sha256",
-      "digest": "1b2616f08c827f603204914fd2c1132c6ae7b35fba174dfa67dbd99f7e679414"
+      "digest": "72535de35079f2a10919e06aaeb53a554c04d53cc7d7d01d2c55918d7933a4ef"
     },
     "Setup/AppBundleMetadata.json": {
       "algorithm": "sha256",
-      "digest": "08630e6bf513bffc8361a3ca8eadb21def9ebb517c01b66504f23d22dadb96ea"
+      "digest": "683d8e3b69ce8273dce6a75eb5ce802722900ff4fb7d6821c6008e6e8ad1852b"
     },
     "Setup/install_new.py": {
       "algorithm": "sha256",
@@ -365,6 +365,10 @@
     "SHARP/lenticular_export.py": {
       "algorithm": "sha256",
       "digest": "0fef34dee7fed482c13455e6e5af59e99e9568c25ced03e72fa852f6cc59862b"
+    },
+    "Reframe/ParallaxMeasure.py": {
+      "algorithm": "sha256",
+      "digest": "5937307fa6430eb2476958175d282eeec68acd622bf98b758a22d5ffc3993c53"
     }
   }
 }

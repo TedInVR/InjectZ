@@ -13,6 +13,7 @@ p.add_argument('--border-color',default='#000000')
 p.add_argument('--card-color')
 p.add_argument('--card-title',default='')
 p.add_argument('--pan',type=float,default=None)
+p.add_argument('--depth-token',default=None)
 p.add_argument('--allow-window-violations',action='store_true')
 a=p.parse_args()
 root=Path(a.working_dir).resolve(); source=Path(a.source_photo).resolve()
@@ -48,7 +49,7 @@ with tempfile.TemporaryDirectory(prefix='InjectZ-normalized-', dir=root) as scra
     formatter=Path(__file__).with_name('SharedStereoFormats.py')
     formatter_args = [sys.executable,str(formatter),str(dest),'--output-prefix',
                     str(source.with_name(source.stem+'_InjectZ_Reframe')),'--depth-token',
-                    format(a.pan or 0, '.4f'),'--border-percent',str(a.border_percent),
+                    (a.depth_token if a.depth_token is not None else format(a.pan or 0, '.4f')),'--border-percent',str(a.border_percent),
                     '--corner-percent',str(a.corner_percent),'--border-color',a.border_color]
     if a.card_color:
         formatter_args += ['--card-color', a.card_color, '--card-title', a.card_title]
